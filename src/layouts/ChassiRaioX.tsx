@@ -75,6 +75,9 @@ export interface TakeInferiorSegmento {
   readonly objectPosition: string;
   readonly loopFrames?: number;
   readonly pushInMax?: number;
+  readonly startFrom?: number;
+  readonly endAt?: number;
+  readonly playbackRate?: number;
 }
 
 export interface FlashEvento {
@@ -377,6 +380,9 @@ export interface CortinaRaioXConfig {
   readonly videoSrc: string;
   readonly videoLoopFrames?: number;
   readonly videoObjectPosition?: string;
+  readonly videoStartFrom?: number;
+  readonly videoEndAt?: number;
+  readonly videoPlaybackRate?: number;
   readonly etiquetas: readonly CortinaRaioXEtiqueta[];
   readonly seloSuperior?: string;
 }
@@ -4249,6 +4255,9 @@ const MetadeInferiorReal: React.FC<{
             <Loop durationInFrames={take.loopFrames ?? 90}>
               <OffthreadVideo
                 src={staticFile(take.src)}
+                startFrom={take.startFrom}
+                endAt={take.endAt}
+                playbackRate={take.playbackRate}
                 muted
                 volume={0}
                 style={{
@@ -4371,7 +4380,11 @@ const CortinaRaioXOverlay: React.FC<{
         <Loop durationInFrames={config.videoLoopFrames ?? 90}>
           <OffthreadVideo
             src={staticFile(config.videoSrc)}
+            startFrom={config.videoStartFrom}
+            endAt={config.videoEndAt}
+            playbackRate={config.videoPlaybackRate}
             muted
+            volume={0}
             style={{
               width: '100%',
               height: '100%',
