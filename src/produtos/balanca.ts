@@ -7,6 +7,7 @@ import type {ProdutoVideoConfig} from '../layouts/ChassiRaioX';
 export const PRODUTO_BALANCA: ProdutoVideoConfig = {
   id: 'balanca-v6',
   nomeProduto: 'Balança Digital de Precisão',
+  palcoTema: 'claroColorido',
   duracaoTotalFrames: 345,
   fps: 30,
   picosTremor: [52, 226, 322],

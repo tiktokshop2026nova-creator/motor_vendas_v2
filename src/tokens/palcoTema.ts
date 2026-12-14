@@ -3,7 +3,7 @@
  * Permite alternar entre 'claro' e 'escuro' sem apagar o tema escuro da v5.
  */
 
-export type PalcoTema = 'claro' | 'escuro';
+export type PalcoTema = 'claro' | 'escuro' | 'claroColorido';
 
 export type SemanticaCena = 'erro' | 'controle' | 'atencao';
 
@@ -84,6 +84,8 @@ export interface PalcoTemaTokens {
   };
   /** Brilho de corte / flash */
   flashClaro: boolean;
+  /** Vinheta suave opcional nas bordas do palco claro */
+  vinhetaBorda?: string;
 }
 
 export const PALCO_TEMAS: Record<PalcoTema, PalcoTemaTokens> = {
@@ -207,5 +209,78 @@ export const PALCO_TEMAS: Record<PalcoTema, PalcoTemaTokens> = {
       miraAlerta: '#EF4444',
     },
     flashClaro: false,
+  },
+
+  claroColorido: {
+    tema: 'claroColorido',
+    fundoBase: '#DCE8F8',
+    gradienteBase:
+      'radial-gradient(ellipse 88% 80% at 50% 64%, #F2F7FF 0%, #DCE8F8 52%, #BCC9DD 100%)',
+    usarVinhetaEscura: false,
+    vinhetaBorda:
+      'radial-gradient(ellipse 84% 78% at 50% 50%, transparent 50%, rgba(30, 50, 90, 0.10) 100%)',
+    luzAmbiente: {
+      esquerdaCor: '175, 196, 255', // #AFC4FF
+      direitaCor: '159, 223, 255', // #9FDFFF
+      direitaOpacidadeBase: 0.45,
+      esquerdaOpacidadeBase: 0.4,
+    },
+    gridPerspectiva: {
+      ativo: true,
+      horizontePct: 55,
+      corRgb: '37, 99, 235', // #2563EB
+      opacidadeMenor: 0.22,
+      opacidadeMaior: 0.34,
+      celulaPx: 56,
+      derivaPxPorSegundo: 1.5,
+    },
+    brilhoSemantico: {
+      opacidade: 0.35,
+      transicaoFrames: 12,
+      cores: {
+        erro: '#EF4444',
+        controle: '#2563EB',
+        atencao: '#F59E0B',
+      },
+    },
+    sombraContato: {
+      cor: 'rgba(15, 23, 42, 0.34)',
+      blurPx: 16,
+      dropShadowPng: 'drop-shadow(0 14px 22px rgba(15, 23, 42, 0.28))',
+    },
+    tipografia: {
+      textoPrincipalCor: '#0F172A',
+      textoPrincipalGradiente: 'linear-gradient(180deg, #0F172A 0%, #1E293B 100%)',
+      textoContornoCor: 'transparent',
+      textoStrokePx: 0,
+      textoSombra3D: '0 4px 12px rgba(15, 23, 42, 0.14)',
+      subtituloCor: '#0F172A',
+      subtituloGradiente: 'linear-gradient(180deg, #0F172A 0%, #334155 100%)',
+    },
+    placaVidro: {
+      ativa: false,
+      fundo: 'transparent',
+      borda: 'transparent',
+      sombra: 'none',
+      blurPx: 0,
+      larguraPct: 0.8,
+    },
+    pilulaRotulo: {
+      cheiaFundo: '#2563EB',
+      cheiaBorda: '#93C5FD',
+      cheiaTexto: '#FFFFFF',
+      rasaFundo: '#EF4444',
+      rasaBorda: '#FCA5A5',
+      rasaTexto: '#FFFFFF',
+      sombra: '0 10px 24px rgba(15, 23, 42, 0.28)',
+    },
+    miraOlho: {
+      anelExterno: 'rgba(37, 99, 235, 0.34)',
+      ticks: 'rgba(15, 23, 42, 0.38)',
+      anelInterno: 'rgba(239, 68, 68, 0.45)',
+      miraNormal: '#2563EB',
+      miraAlerta: '#EF4444',
+    },
+    flashClaro: true,
   },
 };

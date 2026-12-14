@@ -300,7 +300,7 @@ export const RemotionRoot: React.FC = () => (
       fps={PRODUTO_BALANCA.fps ?? FPS}
       width={WIDTH}
       height={HEIGHT}
-      defaultProps={{config: PRODUTO_BALANCA}}
+      defaultProps={{config: PRODUTO_BALANCA, palcoTema: 'claroColorido'}}
       calculateMetadata={({props}: {props: ChassiRaioXProps}) => ({
         durationInFrames: Math.max(30, props.config.duracaoTotalFrames),
         fps: props.config.fps ?? FPS,

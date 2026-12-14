@@ -29,7 +29,14 @@ import {
   progressoComOvershoot,
   seededUnit,
 } from '../presets/movimentos';
-import {PALCOS, type NomePalco, type ValenciaSemantica} from '../temas/palcos';
+import {
+  PALCOS,
+  obterPalcosTema,
+  type NomePalco,
+  type PalcosConfig,
+  type ValenciaSemantica,
+} from '../temas/palcos';
+import type {PalcoTema} from '../tokens/palcoTema';
 
 const {fontFamily: CHASSI_FONT_ANTON} = loadAnton('normal', {
   weights: ['400'],
@@ -306,6 +313,7 @@ export interface CortinaRaioXConfig {
 export interface ProdutoVideoConfig {
   readonly id: string;
   readonly nomeProduto: string;
+  readonly palcoTema?: PalcoTema;
   readonly duracaoTotalFrames: number;
   readonly fps?: number;
   readonly picosTremor: readonly number[];
@@ -385,10 +393,11 @@ const TextoPalco: React.FC<{
   texto: string;
   fontSize: number;
   palco: NomePalco;
+  palcos: PalcosConfig;
   subtitulo?: boolean;
-}> = ({texto, fontSize, palco, subtitulo = false}) => {
-  if (palco === 'palco_claro') {
-    const tokens = PALCOS.palco_claro.tipografia;
+}> = ({texto, fontSize, palco, palcos, subtitulo = false}) => {
+  if (palco === 'palco_claro' && palcos.tema !== 'escuro') {
+    const tokens = palcos.palco_claro.tipografia;
     return (
       <span
         style={{
@@ -405,16 +414,25 @@ const TextoPalco: React.FC<{
       </span>
     );
   }
-  return <TextoContornado texto={texto} fontSize={fontSize} />;
+  return (
+    <TextoContornado
+      texto={texto}
+      fontSize={fontSize}
+      corContorno={palcos.gancho_escuro.tipografia.contornoCor}
+      gradiente={palcos.gancho_escuro.tipografia.gradiente}
+      sombra3D={palcos.gancho_escuro.tipografia.sombra3D}
+    />
+  );
 };
 
 const CaixaVermelhaDestaque: React.FC<{
   texto: string;
   fontSize: number;
+  palcos: PalcosConfig;
   padding?: string;
   borderRadius?: number;
-}> = ({texto, fontSize, padding, borderRadius = 14}) => {
-  const caixa = PALCOS.gancho_escuro.caixaVermelha;
+}> = ({texto, fontSize, palcos, padding, borderRadius = 14}) => {
+  const caixa = palcos.gancho_escuro.caixaVermelha;
   return (
     <span
       style={{
@@ -443,8 +461,8 @@ const CaixaVermelhaDestaque: React.FC<{
 // RENDERIZADORES DOS 3 PALCOS OFICIAIS (gancho_escuro | palco_claro | cta_escuro)
 // ============================================================================
 
-const BrasasGancho: React.FC<{frame: number}> = ({frame}) => {
-  const {total, cores} = PALCOS.gancho_escuro.brasas;
+const BrasasGancho: React.FC<{frame: number; palcos: PalcosConfig}> = ({frame, palcos}) => {
+  const {total, cores} = palcos.gancho_escuro.brasas;
   const {largura} = CHASSI_DIMENSOES;
   return (
     <div style={{position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden'}}>
@@ -480,8 +498,8 @@ const BrasasGancho: React.FC<{frame: number}> = ({frame}) => {
   );
 };
 
-const PalcoGanchoEscuro: React.FC<{frame: number}> = ({frame}) => {
-  const tokens = PALCOS.gancho_escuro;
+const PalcoGanchoEscuro: React.FC<{frame: number; palcos: PalcosConfig}> = ({frame, palcos}) => {
+  const tokens = palcos.gancho_escuro;
   const {largura, splitY} = CHASSI_DIMENSOES;
   const grid = tokens.gradePerspectiva;
   const horizonteY = Math.round((splitY * grid.horizontePct) / 100);
@@ -489,6 +507,9 @@ const PalcoGanchoEscuro: React.FC<{frame: number}> = ({frame}) => {
   const derivaPlano = ((frame * (grid.derivaPxPorSegundo / 30)) / 0.46) % celula4;
   const shiftX = 50 + Math.sin(frame * 0.03) * 2.2;
   const respiraCentro = 0.88 + Math.sin(frame * 0.06) * 0.08;
+  const brilhoBaseOp = tokens.brilhoBase
+    ? tokens.brilhoBase.opacidade + Math.sin(frame * 0.06) * 0.04
+    : 0;
 
   return (
     <div
@@ -496,17 +517,29 @@ const PalcoGanchoEscuro: React.FC<{frame: number}> = ({frame}) => {
         position: 'absolute',
         inset: 0,
         backgroundColor: tokens.fundoBase,
+        backgroundImage: tokens.gradienteBase,
         overflow: 'hidden',
       }}
     >
-      {/* Holofote radial grafite suave (#242933) no centro sobre fundo #12151B */}
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          backgroundImage: `radial-gradient(ellipse 76% 64% at ${shiftX}% 52%, rgba(${tokens.holofoteRgb}, ${respiraCentro}) 0%, rgba(${tokens.holofoteRgb}, 0.44) 46%, rgba(18, 21, 27, 0) 78%)`,
-        }}
-      />
+      {/* Brilho radial quente subindo da base (tema claroColorido) ou holofote grafite */}
+      {tokens.brilhoBase?.ativo ? (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            backgroundImage: `radial-gradient(ellipse 88% 68% at ${shiftX}% 102%, rgba(${tokens.brilhoBase.corRgb}, ${brilhoBaseOp}) 0%, rgba(${tokens.brilhoBase.corRgb}, ${(brilhoBaseOp * 0.42).toFixed(3)}) 44%, rgba(27, 10, 12, 0) 76%)`,
+            pointerEvents: 'none',
+          }}
+        />
+      ) : (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            backgroundImage: `radial-gradient(ellipse 76% 64% at ${shiftX}% 52%, rgba(${tokens.holofoteRgb}, ${respiraCentro}) 0%, rgba(${tokens.holofoteRgb}, 0.44) 46%, rgba(18, 21, 27, 0) 78%)`,
+          }}
+        />
+      )}
 
       {/* Grade fina em perspectiva na base do palco gancho */}
       {grid.ativo ? (
@@ -559,7 +592,7 @@ const PalcoGanchoEscuro: React.FC<{frame: number}> = ({frame}) => {
       ) : null}
 
       {/* Brasas determinísticas */}
-      <BrasasGancho frame={frame} />
+      <BrasasGancho frame={frame} palcos={palcos} />
 
       {/* Vinheta sutil mantendo foco no holofote central */}
       <div
@@ -583,22 +616,57 @@ const hexToRgbTuple = (hex: string): string => {
   return `${r}, ${g}, ${b}`;
 };
 
+const calcularCorPorCena = (
+  frame: number,
+  cenas: readonly CenaConfig[],
+  corPorCena: Record<string, string>,
+  transicaoFrames: number,
+): string => {
+  const cenasClaras = cenas.filter((c) => c.palco === 'palco_claro');
+  if (cenasClaras.length === 0) return 'rgb(239, 68, 68)';
+  const cores = cenasClaras.map((c) => `rgb(${hexToRgbTuple(corPorCena[c.tipo] ?? '#EF4444')})`);
+  if (cenasClaras.length === 1) return cores[0];
+
+  const half = Math.max(1, Math.round(transicaoFrames / 2));
+  const keyframes: number[] = [Math.min(0, cenasClaras[0].inicio)];
+  const values: string[] = [cores[0]];
+  for (let i = 0; i < cenasClaras.length - 1; i++) {
+    const limite = cenasClaras[i].fim;
+    keyframes.push(limite - half, limite + half);
+    values.push(cores[i], cores[i + 1]);
+  }
+  const ultimoFim = Math.max(cenasClaras[cenasClaras.length - 1].fim, keyframes[keyframes.length - 1] + 1);
+  keyframes.push(ultimoFim);
+  values.push(cores[cores.length - 1]);
+
+  return interpolarCorSemantica(frame, keyframes, values);
+};
+
 const PalcoClaroVivo: React.FC<{
   frame: number;
+  palcos: PalcosConfig;
+  cenas: readonly CenaConfig[];
   semanticaTimeline: readonly SemanticaFrame[];
   glowYKeyframes: {readonly frames: readonly number[]; readonly valores: readonly number[]};
-}> = ({frame, semanticaTimeline, glowYKeyframes}) => {
-  const tema = PALCOS.palco_claro;
+}> = ({frame, palcos, cenas, semanticaTimeline, glowYKeyframes}) => {
+  const tema = palcos.palco_claro;
   const {largura, splitY} = CHASSI_DIMENSOES;
   const amb = tema.luzAmbiente;
   const grid = tema.gridPerspectiva;
   const horizonteY = Math.round((splitY * grid.horizontePct) / 100);
 
-  const glowColor = interpolarCorSemantica(
-    frame,
-    semanticaTimeline.map((s) => s.frame),
-    semanticaTimeline.map((s) => `rgb(${hexToRgbTuple(tema.brilhoSemantico.cores[s.valencia])})`),
-  );
+  const glowColor = tema.brilhoSemantico.corPorCena
+    ? calcularCorPorCena(
+        frame,
+        cenas,
+        tema.brilhoSemantico.corPorCena,
+        tema.brilhoSemantico.transicaoFrames,
+      )
+    : interpolarCorSemantica(
+        frame,
+        semanticaTimeline.map((s) => s.frame),
+        semanticaTimeline.map((s) => `rgb(${hexToRgbTuple(tema.brilhoSemantico.cores[s.valencia])})`),
+      );
   const glowY = interpolate(
     frame,
     [...glowYKeyframes.frames],
@@ -611,12 +679,25 @@ const PalcoClaroVivo: React.FC<{
   const celula4 = grid.celulaPx * 4;
   const derivaPlano = ((frame * (grid.derivaPxPorSegundo / 30)) / 0.46) % celula4;
 
-  const opDir = amb.direitaOpacidadeBase + Math.sin(frame * 0.024) * 0.055;
-  const opEsq = amb.esquerdaOpacidadeBase + Math.cos(frame * 0.021) * 0.055;
+  const opDir = amb.direitaOpacidadeBase + Math.sin(frame * 0.024) * 0.045;
+  const opEsq = amb.esquerdaOpacidadeBase + Math.cos(frame * 0.021) * 0.045;
+  const alphaEsq =
+    palcos.tema === 'claroColorido' ? opEsq : Math.min(0.62, opEsq + 0.1);
+  const alphaDir =
+    palcos.tema === 'claroColorido' ? opDir : Math.min(0.58, opDir + 0.08);
   const shiftDirX = Math.cos(frame * 0.017) * 28;
   const shiftDirY = Math.sin(frame * 0.015) * 18;
   const shiftEsqX = Math.sin(frame * 0.019) * 26;
   const shiftEsqY = Math.cos(frame * 0.014) * 18;
+
+  const cenaClaraAtiva =
+    cenas.find((c) => c.palco === 'palco_claro' && frame >= c.inicio && frame < c.fim) ??
+    cenas.find((c) => c.palco === 'palco_claro');
+  const pFeixe = cenaClaraAtiva
+    ? interpolate(frame, [cenaClaraAtiva.inicio, cenaClaraAtiva.fim], [0, 1], CHASSI_CLAMP)
+    : 0;
+  const envFeixe = interpolate(pFeixe, [0, 0.14, 0.86, 1], [0, 1, 1, 0], CHASSI_CLAMP);
+  const semanticaMidAlpha = Math.max(0.06, tema.brilhoSemantico.opacidade * 0.38);
 
   return (
     <div
@@ -628,30 +709,34 @@ const PalcoClaroVivo: React.FC<{
         overflow: 'hidden',
       }}
     >
-      <div
-        style={{
-          position: 'absolute',
-          left: -140 + shiftEsqX,
-          top: -70 + shiftEsqY,
-          width: 760,
-          height: 760,
-          borderRadius: '50%',
-          background: `radial-gradient(circle, rgba(${amb.esquerdaCor}, ${Math.min(0.62, opEsq + 0.1)}) 0%, rgba(${amb.esquerdaCor}, 0.14) 44%, rgba(${amb.esquerdaCor}, 0) 72%)`,
-          pointerEvents: 'none',
-        }}
-      />
-      <div
-        style={{
-          position: 'absolute',
-          left: 480 + shiftDirX,
-          top: -60 + shiftDirY,
-          width: 780,
-          height: 780,
-          borderRadius: '50%',
-          background: `radial-gradient(circle, rgba(${amb.direitaCor}, ${Math.min(0.58, opDir + 0.08)}) 0%, rgba(${amb.direitaCor}, 0.14) 44%, rgba(${amb.direitaCor}, 0) 72%)`,
-          pointerEvents: 'none',
-        }}
-      />
+      {amb.ativo !== false ? (
+        <>
+          <div
+            style={{
+              position: 'absolute',
+              left: -140 + shiftEsqX,
+              top: -70 + shiftEsqY,
+              width: 760,
+              height: 760,
+              borderRadius: '50%',
+              background: `radial-gradient(circle, rgba(${amb.esquerdaCor}, ${alphaEsq}) 0%, rgba(${amb.esquerdaCor}, 0.16) 44%, rgba(${amb.esquerdaCor}, 0) 72%)`,
+              pointerEvents: 'none',
+            }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              left: 480 + shiftDirX,
+              top: -60 + shiftDirY,
+              width: 780,
+              height: 780,
+              borderRadius: '50%',
+              background: `radial-gradient(circle, rgba(${amb.direitaCor}, ${alphaDir}) 0%, rgba(${amb.direitaCor}, 0.16) 44%, rgba(${amb.direitaCor}, 0) 72%)`,
+              pointerEvents: 'none',
+            }}
+          />
+        </>
+      ) : null}
 
       <svg
         width={largura}
@@ -699,7 +784,7 @@ const PalcoClaroVivo: React.FC<{
               top: 0,
               width: '100%',
               height: 2,
-              backgroundImage: `linear-gradient(90deg, rgba(${grid.corRgb}, 0) 0%, rgba(${grid.corRgb}, 0.16) 50%, rgba(${grid.corRgb}, 0) 100%)`,
+              backgroundImage: `linear-gradient(90deg, rgba(${grid.corRgb}, 0) 0%, rgba(${grid.corRgb}, ${Math.max(0.16, grid.opacidadeMaior * 0.85)}) 50%, rgba(${grid.corRgb}, 0) 100%)`,
             }}
           />
           <div
@@ -733,16 +818,60 @@ const PalcoClaroVivo: React.FC<{
           height: 540,
           transform: 'translate(-50%, -50%)',
           borderRadius: '50%',
-          background: `radial-gradient(ellipse at center, rgba(${semanticaRgb}, ${tema.brilhoSemantico.opacidade}) 0%, rgba(${semanticaRgb}, 0.06) 46%, rgba(${semanticaRgb}, 0) 74%)`,
+          background: `radial-gradient(ellipse at center, rgba(${semanticaRgb}, ${tema.brilhoSemantico.opacidade}) 0%, rgba(${semanticaRgb}, ${semanticaMidAlpha.toFixed(3)}) 46%, rgba(${semanticaRgb}, 0) 74%)`,
           pointerEvents: 'none',
         }}
       />
+
+      {tema.feixesDiagonais?.ativo ? (
+        <>
+          <div
+            style={{
+              position: 'absolute',
+              left: `${interpolate(pFeixe, [0, 1], [-22, 92], CHASSI_CLAMP)}%`,
+              top: '-32%',
+              width: 220,
+              height: '164%',
+              transform: 'rotate(-24deg)',
+              background: `linear-gradient(90deg, rgba(${tema.feixesDiagonais.corRgb}, 0) 0%, rgba(${tema.feixesDiagonais.corRgb}, 0.92) 50%, rgba(${tema.feixesDiagonais.corRgb}, 0) 100%)`,
+              opacity: tema.feixesDiagonais.opacidade * envFeixe,
+              mixBlendMode: 'screen',
+              pointerEvents: 'none',
+            }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              left: `${interpolate(pFeixe, [0, 1], [-46, 68], CHASSI_CLAMP)}%`,
+              top: '-32%',
+              width: 150,
+              height: '164%',
+              transform: 'rotate(-24deg)',
+              background: `linear-gradient(90deg, rgba(224, 242, 254, 0) 0%, rgba(224, 242, 254, 0.88) 50%, rgba(224, 242, 254, 0) 100%)`,
+              opacity: tema.feixesDiagonais.opacidade * 0.84 * envFeixe,
+              mixBlendMode: 'screen',
+              pointerEvents: 'none',
+            }}
+          />
+        </>
+      ) : null}
+
+      {tema.vinhetaBorda ? (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            backgroundImage: tema.vinhetaBorda,
+            pointerEvents: 'none',
+          }}
+        />
+      ) : null}
     </div>
   );
 };
 
-const PalcoCtaEscuro: React.FC = () => {
-  const tema = PALCOS.cta_escuro;
+const PalcoCtaEscuro: React.FC<{palcos: PalcosConfig}> = ({palcos}) => {
+  const tema = palcos.cta_escuro;
   return (
     <div
       style={{
@@ -788,11 +917,13 @@ const calcularValorDisplay = (
 const RenderizadorCenaGanchoDisplay: React.FC<{
   frame: number;
   cena: CenaGanchoDisplayConfig;
-}> = ({frame, cena}) => {
+  palcos: PalcosConfig;
+}> = ({frame, cena, palcos}) => {
   const {largura, splitY} = CHASSI_DIMENSOES;
   const presets = MOVIMENTOS_V6_PRESETS;
   const pulsoCfg = presets.pulsoSuavePadrao;
-  const tokens = PALCOS.gancho_escuro;
+  const tokens = palcos.gancho_escuro;
+  const dispStyle = tokens.display;
 
   const t1 = calcularChegadaLateral(
     frame,
@@ -880,7 +1011,13 @@ const RenderizadorCenaGanchoDisplay: React.FC<{
             transformOrigin: '50% 50%',
           }}
         >
-          <TextoContornado texto={cena.titulo.linha1} fontSize={fontSizeTitulo} />
+          <TextoContornado
+            texto={cena.titulo.linha1}
+            fontSize={fontSizeTitulo}
+            corContorno={tokens.tipografia.contornoCor}
+            gradiente={tokens.tipografia.gradiente}
+            sombra3D={tokens.tipografia.sombra3D}
+          />
         </div>
         <div
           style={{
@@ -891,11 +1028,18 @@ const RenderizadorCenaGanchoDisplay: React.FC<{
           }}
         >
           {cena.titulo.linha2EmCaixaVermelha === false ? (
-            <TextoContornado texto={cena.titulo.linha2} fontSize={fontSizeTitulo} />
+            <TextoContornado
+              texto={cena.titulo.linha2}
+              fontSize={fontSizeTitulo}
+              corContorno={tokens.tipografia.contornoCor}
+              gradiente={tokens.tipografia.gradiente}
+              sombra3D={tokens.tipografia.sombra3D}
+            />
           ) : (
             <CaixaVermelhaDestaque
               texto={cena.titulo.linha2}
               fontSize={fontSizeTitulo}
+              palcos={palcos}
               padding="8px 34px 14px"
             />
           )}
@@ -913,13 +1057,17 @@ const RenderizadorCenaGanchoDisplay: React.FC<{
           borderRadius: 24,
           padding: 12,
           boxSizing: 'border-box',
-          background: 'linear-gradient(180deg, #1E293B 0%, #0F172A 52%, #070B14 100%)',
+          background:
+            dispStyle?.chassiGradiente ??
+            'linear-gradient(180deg, #1E293B 0%, #0F172A 52%, #070B14 100%)',
           border: travado
-            ? '2.5px solid rgba(239, 68, 68, 0.92)'
-            : '2.5px solid rgba(125, 211, 252, 0.72)',
+            ? (dispStyle?.bordaTravado ?? '2.5px solid rgba(239, 68, 68, 0.92)')
+            : (dispStyle?.bordaNormal ?? '2.5px solid rgba(125, 211, 252, 0.72)'),
           boxShadow: travado
-            ? '0 22px 46px rgba(0, 0, 0, 0.76), 0 0 48px rgba(239, 68, 68, 0.62), inset 0 0 18px rgba(239, 68, 68, 0.22)'
-            : '0 22px 46px rgba(0, 0, 0, 0.72), 0 0 38px rgba(56, 189, 248, 0.36), inset 0 0 18px rgba(147, 197, 253, 0.16)',
+            ? (dispStyle?.sombraTravado ??
+              '0 22px 46px rgba(0, 0, 0, 0.76), 0 0 48px rgba(239, 68, 68, 0.62), inset 0 0 18px rgba(239, 68, 68, 0.22)')
+            : (dispStyle?.sombraNormal ??
+              '0 22px 46px rgba(0, 0, 0, 0.72), 0 0 38px rgba(56, 189, 248, 0.36), inset 0 0 18px rgba(147, 197, 253, 0.16)'),
           transform: `translateY(${dispChegada.y}px) scale(${dispChegada.scale * travaEscala * pulsoDisplay})`,
           transformOrigin: '50% 50%',
         }}
@@ -930,8 +1078,10 @@ const RenderizadorCenaGanchoDisplay: React.FC<{
             height: '100%',
             borderRadius: 15,
             background: travado
-              ? 'radial-gradient(ellipse 78% 72% at 50% 50%, #240A0E 0%, #100507 100%)'
-              : 'radial-gradient(ellipse 78% 72% at 50% 50%, #0E1F38 0%, #050A12 100%)',
+              ? (dispStyle?.telaTravado ??
+                'radial-gradient(ellipse 78% 72% at 50% 50%, #240A0E 0%, #100507 100%)')
+              : (dispStyle?.telaNormal ??
+                'radial-gradient(ellipse 78% 72% at 50% 50%, #0E1F38 0%, #050A12 100%)'),
             border: '1px solid rgba(255, 255, 255, 0.12)',
             boxShadow: 'inset 0 8px 20px rgba(0, 0, 0, 0.75)',
             display: 'flex',
@@ -962,7 +1112,9 @@ const RenderizadorCenaGanchoDisplay: React.FC<{
               fontSize: 18,
               fontWeight: 800,
               letterSpacing: 2.2,
-              color: travado ? '#FCA5A5' : '#7DD3FC',
+              color: travado
+                ? (dispStyle?.labelCorTravado ?? '#FCA5A5')
+                : (dispStyle?.labelCorNormal ?? '#7DD3FC'),
               opacity: 0.85,
             }}
           >
@@ -972,14 +1124,18 @@ const RenderizadorCenaGanchoDisplay: React.FC<{
             style={{
               fontFamily: CHASSI_FONT_INTER,
               fontSize: 112,
-              fontWeight: 800,
+              fontWeight: dispStyle?.fontWeight ?? 800,
               fontVariantNumeric: 'tabular-nums',
               letterSpacing: travado ? 14 : 4,
               lineHeight: 1,
-              color: travado ? '#EF4444' : '#E6F0FF',
+              color: travado
+                ? (dispStyle?.numeroCorTravado ?? '#EF4444')
+                : (dispStyle?.numeroCorNormal ?? '#E6F0FF'),
               textShadow: travado
-                ? '0 0 34px rgba(239, 68, 68, 0.95), 0 0 64px rgba(220, 38, 38, 0.65), 0 4px 12px rgba(0, 0, 0, 0.8)'
-                : '0 0 28px rgba(147, 197, 253, 0.78), 0 0 54px rgba(56, 189, 248, 0.45), 0 4px 12px rgba(0, 0, 0, 0.78)',
+                ? (dispStyle?.numeroSombraTravado ??
+                  '0 0 34px rgba(239, 68, 68, 0.95), 0 0 64px rgba(220, 38, 38, 0.65), 0 4px 12px rgba(0, 0, 0, 0.8)')
+                : (dispStyle?.numeroSombraNormal ??
+                  '0 0 28px rgba(147, 197, 253, 0.78), 0 0 54px rgba(56, 189, 248, 0.45), 0 4px 12px rgba(0, 0, 0, 0.78)'),
             }}
           >
             {textoDisplay}
@@ -1028,10 +1184,11 @@ const RenderizadorCenaGanchoDisplay: React.FC<{
 const RenderizadorCenaObjetoMira: React.FC<{
   frame: number;
   cena: CenaObjetoMiraConfig;
-}> = ({frame, cena}) => {
+  palcos: PalcosConfig;
+}> = ({frame, cena, palcos}) => {
   const {largura, splitY} = CHASSI_DIMENSOES;
   const presets = MOVIMENTOS_V6_PRESETS;
-  const tema = PALCOS.palco_claro;
+  const tema = palcos.palco_claro;
 
   const t1 = calcularChegadaVertical(
     frame,
@@ -1086,7 +1243,12 @@ const RenderizadorCenaObjetoMira: React.FC<{
             transformOrigin: '50% 50%',
           }}
         >
-          <TextoPalco texto={cena.titulo.linha1} fontSize={fontSizeTitulo} palco={cena.palco} />
+          <TextoPalco
+            texto={cena.titulo.linha1}
+            fontSize={fontSizeTitulo}
+            palco={cena.palco}
+            palcos={palcos}
+          />
         </div>
         <div
           style={{
@@ -1102,6 +1264,7 @@ const RenderizadorCenaObjetoMira: React.FC<{
               texto={cena.titulo.linha2Prefixo}
               fontSize={fontSizeTitulo}
               palco={cena.palco}
+              palcos={palcos}
             />
           </div>
           <div
@@ -1114,6 +1277,7 @@ const RenderizadorCenaObjetoMira: React.FC<{
             <CaixaVermelhaDestaque
               texto={cena.titulo.linha2Destaque}
               fontSize={fontSizeTitulo}
+              palcos={palcos}
               padding="6px 26px 10px"
             />
           </div>
@@ -1371,11 +1535,12 @@ const PonteiroMedidor: React.FC<{
 const RenderizadorCenaMedidorProgresso: React.FC<{
   frame: number;
   cena: CenaMedidorProgressoConfig;
-}> = ({frame, cena}) => {
+  palcos: PalcosConfig;
+}> = ({frame, cena, palcos}) => {
   const {largura, splitY} = CHASSI_DIMENSOES;
   const presets = MOVIMENTOS_V6_PRESETS;
   const pulsoCfg = presets.pulsoSuavePadrao;
-  const tema = PALCOS.palco_claro;
+  const tema = palcos.palco_claro;
 
   const tPref = calcularChegadaVertical(
     frame,
@@ -1458,7 +1623,12 @@ const RenderizadorCenaMedidorProgresso: React.FC<{
           }}
         >
           <div style={{opacity: tPref.opacity, transform: `translateY(${tPref.y}px)`}}>
-            <TextoPalco texto={cena.titulo.prefixo} fontSize={fontSizeTitulo} palco={cena.palco} />
+            <TextoPalco
+              texto={cena.titulo.prefixo}
+              fontSize={fontSizeTitulo}
+              palco={cena.palco}
+              palcos={palcos}
+            />
           </div>
           <div
             style={{
@@ -1470,6 +1640,7 @@ const RenderizadorCenaMedidorProgresso: React.FC<{
             <CaixaVermelhaDestaque
               texto={cena.titulo.destaque}
               fontSize={fontSizeTitulo}
+              palcos={palcos}
               padding="6px 26px 10px"
             />
           </div>
@@ -1479,6 +1650,7 @@ const RenderizadorCenaMedidorProgresso: React.FC<{
             texto={cena.titulo.subtitulo}
             fontSize={fontSizeSub}
             palco={cena.palco}
+            palcos={palcos}
             subtitulo
           />
         </div>
@@ -1753,10 +1925,17 @@ const RenderizadorCenaMedidorProgresso: React.FC<{
 const RenderizadorObjetoConfronto: React.FC<{
   frame: number;
   obj: ObjetoConfrontoConfig;
-}> = ({frame, obj}) => {
+  palcos: PalcosConfig;
+}> = ({frame, obj, palcos}) => {
   const presets = MOVIMENTOS_V6_PRESETS;
   const pulsoCfg = presets.pulsoSuavePadrao;
-  const tema = PALCOS.palco_claro;
+  const tema = palcos.palco_claro;
+  const ped = tema.pedestal;
+  const haloCorRgb = ped?.ativo
+    ? obj.estiloRotulo === 'cheia'
+      ? ped.haloCheiaCorRgb
+      : ped.haloRasaCorRgb
+    : undefined;
   const presetChegada =
     obj.direcao === 'esquerda' ? presets.chegadaObjetoEsquerda : presets.chegadaObjetoDireita;
 
@@ -1843,6 +2022,21 @@ const RenderizadorObjetoConfronto: React.FC<{
           transform: `translate(${chegada.x}px, ${floatY + assentaPo}px)`,
         }}
       >
+        {ped?.ativo && haloCorRgb ? (
+          <div
+            style={{
+              position: 'absolute',
+              left: '50%',
+              top: '46%',
+              width: 420,
+              height: 310,
+              borderRadius: '50%',
+              transform: 'translate(-50%, -50%)',
+              background: `radial-gradient(ellipse at center, rgba(${haloCorRgb}, ${ped.haloOpacidade}) 0%, rgba(${haloCorRgb}, 0.08) 48%, transparent 74%)`,
+              pointerEvents: 'none',
+            }}
+          />
+        ) : null}
         <div
           style={{
             position: 'absolute',
@@ -1851,8 +2045,8 @@ const RenderizadorObjetoConfronto: React.FC<{
             width: '70%',
             height: 36,
             borderRadius: '50%',
-            backgroundColor: 'rgba(15, 23, 42, 0.36)',
-            filter: `blur(${tema.sombraContato.blurPx}px)`,
+            backgroundColor: ped?.ativo ? ped.sombraContatoColher : 'rgba(15, 23, 42, 0.36)',
+            filter: `blur(${ped?.ativo ? ped.sombraContatoBlurPx : tema.sombraContato.blurPx}px)`,
           }}
         />
         {brilhoPo > 0.01 ? (
@@ -1889,11 +2083,12 @@ const RenderizadorObjetoConfronto: React.FC<{
 const RenderizadorCenaConfrontoDuplo: React.FC<{
   frame: number;
   cena: CenaConfrontoDuploConfig;
-}> = ({frame, cena}) => {
+  palcos: PalcosConfig;
+}> = ({frame, cena, palcos}) => {
   const {largura, splitY} = CHASSI_DIMENSOES;
   const presets = MOVIMENTOS_V6_PRESETS;
   const pulsoCfg = presets.pulsoSuavePadrao;
-  const tema = PALCOS.palco_claro;
+  const tema = palcos.palco_claro;
 
   const t1 = calcularChegadaLateral(frame, cena.titulo.frameLinha1, presets.chegadaTituloEsquerda);
   const t2 = calcularChegadaLateral(frame, cena.titulo.frameLinha2, presets.chegadaTituloDireita);
@@ -1902,6 +2097,13 @@ const RenderizadorCenaConfrontoDuplo: React.FC<{
     ? calcularChegadaEscala(frame, cena.placaVidro.frameEntrada, presets.chegadaPlacaVidro)
     : null;
   const placaLargura = Math.round(largura * tema.placaVidro.larguraPct);
+  const pedestalChegada = tema.pedestal?.ativo
+    ? calcularChegadaEscala(
+        frame,
+        cena.placaVidro?.frameEntrada ?? cena.inicio,
+        presets.chegadaPlacaVidro,
+      )
+    : null;
 
   const tagEsq = calcularChegadaVertical(
     frame,
@@ -1935,6 +2137,8 @@ const RenderizadorCenaConfrontoDuplo: React.FC<{
     chegada: {y: number; opacity: number},
   ) => {
     const isCheia = obj.estiloRotulo === 'cheia';
+    const rotCfg = tema.pilulaRotulo;
+    const temDimensaoFixa = rotCfg.largura !== undefined && rotCfg.altura !== undefined;
     return (
       <div
         style={{
@@ -1943,16 +2147,25 @@ const RenderizadorCenaConfrontoDuplo: React.FC<{
           top: obj.rotuloY,
           transform: `translate(-50%, ${chegada.y}px)`,
           opacity: chegada.opacity,
-          padding: '9px 28px 11px',
+          width: rotCfg.largura,
+          height: rotCfg.altura,
+          padding: temDimensaoFixa ? undefined : '9px 28px 11px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          boxSizing: 'border-box',
           borderRadius: 999,
-          backgroundColor: isCheia ? tema.pilulaRotulo.cheiaFundo : tema.pilulaRotulo.rasaFundo,
-          border: `2.5px solid ${isCheia ? tema.pilulaRotulo.cheiaBorda : tema.pilulaRotulo.rasaBorda}`,
-          boxShadow: tema.pilulaRotulo.sombra,
-          color: isCheia ? tema.pilulaRotulo.cheiaTexto : tema.pilulaRotulo.rasaTexto,
-          fontFamily: CHASSI_FONT_ANTON,
+          background: isCheia ? rotCfg.cheiaFundo : rotCfg.rasaFundo,
+          border: `2.5px solid ${isCheia ? rotCfg.cheiaBorda : rotCfg.rasaBorda}`,
+          boxShadow: isCheia
+            ? (rotCfg.cheiaSombra ?? rotCfg.sombra)
+            : (rotCfg.rasaSombra ?? rotCfg.sombra),
+          color: isCheia ? rotCfg.cheiaTexto : rotCfg.rasaTexto,
+          fontFamily: rotCfg.fontFamily === 'inter' ? CHASSI_FONT_INTER : CHASSI_FONT_ANTON,
           fontSize: 44,
+          fontWeight: rotCfg.fontWeight ?? 700,
           lineHeight: 1,
-          letterSpacing: 2,
+          letterSpacing: 1.5,
           whiteSpace: 'nowrap',
         }}
       >
@@ -1993,7 +2206,12 @@ const RenderizadorCenaConfrontoDuplo: React.FC<{
             transform: `translateX(${t1.x}px)`,
           }}
         >
-          <TextoPalco texto={cena.titulo.linha1} fontSize={fontSizeTitulo} palco={cena.palco} />
+          <TextoPalco
+            texto={cena.titulo.linha1}
+            fontSize={fontSizeTitulo}
+            palco={cena.palco}
+            palcos={palcos}
+          />
         </div>
         <div
           style={{
@@ -2010,16 +2228,18 @@ const RenderizadorCenaConfrontoDuplo: React.FC<{
             texto={cena.titulo.linha2Prefixo}
             fontSize={fontSizeTitulo}
             palco={cena.palco}
+            palcos={palcos}
           />
           <CaixaVermelhaDestaque
             texto={cena.titulo.linha2Destaque}
             fontSize={fontSizeTitulo}
+            palcos={palcos}
             padding="6px 26px 10px"
           />
         </div>
       </div>
 
-      {cena.placaVidro && placa ? (
+      {tema.placaVidro.ativa && cena.placaVidro && placa ? (
         <div
           style={{
             position: 'absolute',
@@ -2041,8 +2261,41 @@ const RenderizadorCenaConfrontoDuplo: React.FC<{
         />
       ) : null}
 
-      <RenderizadorObjetoConfronto frame={frame} obj={cena.esquerda} />
-      <RenderizadorObjetoConfronto frame={frame} obj={cena.direita} />
+      {tema.pedestal?.ativo && pedestalChegada ? (
+        <div
+          style={{
+            position: 'absolute',
+            left: (largura - tema.pedestal.largura) / 2,
+            top: tema.pedestal.top,
+            width: tema.pedestal.largura,
+            height: tema.pedestal.altura,
+            borderRadius: '50%',
+            background: tema.pedestal.gradiente,
+            borderTop: tema.pedestal.bordaSuperior,
+            borderLeft: tema.pedestal.bordaLateral,
+            borderRight: tema.pedestal.bordaLateral,
+            borderBottom: tema.pedestal.bordaInferior,
+            boxShadow: tema.pedestal.sombra,
+            opacity: pedestalChegada.opacity,
+            transform: `scale(${pedestalChegada.scale})`,
+            transformOrigin: '50% 50%',
+            overflow: 'hidden',
+            pointerEvents: 'none',
+          }}
+        >
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              background: tema.pedestal.reflexoGradiente,
+              pointerEvents: 'none',
+            }}
+          />
+        </div>
+      ) : null}
+
+      <RenderizadorObjetoConfronto frame={frame} obj={cena.esquerda} palcos={palcos} />
+      <RenderizadorObjetoConfronto frame={frame} obj={cena.direita} palcos={palcos} />
 
       {renderRotulo(cena.esquerda, tagEsq)}
       {renderRotulo(cena.direita, tagDir)}
@@ -2138,9 +2391,10 @@ const RenderizadorCenaConfrontoDuplo: React.FC<{
 const RenderizadorCenaCtaFechamento: React.FC<{
   frame: number;
   cena: CenaCtaFechamentoConfig;
-}> = ({frame, cena}) => {
+  palcos: PalcosConfig;
+}> = ({frame, cena, palcos}) => {
   const {largura, splitY, safeZoneTopo} = CHASSI_DIMENSOES;
-  const tema = PALCOS.cta_escuro;
+  const tema = palcos.cta_escuro;
   const presets = MOVIMENTOS_V6_PRESETS;
   const chegada = calcularChegadaVertical(frame, cena.inicio, presets.chegadaVerticalPilula);
   const pulso = calcularPulsoSuave(frame, cena.inicio + 6, 0.24, 0.035);
@@ -2237,9 +2491,10 @@ const RenderizadorCenaCtaFechamento: React.FC<{
 const BarraRaioXGlobal: React.FC<{
   frame: number;
   duracaoTotalFrames: number;
+  palcos: PalcosConfig;
   topPx?: number;
-}> = ({frame, duracaoTotalFrames, topPx = CHASSI_DIMENSOES.splitY}) => {
-  const tokens = PALCOS.barraRaioX;
+}> = ({frame, duracaoTotalFrames, palcos, topPx = CHASSI_DIMENSOES.splitY}) => {
+  const tokens = palcos.barraRaioX;
   const presets = MOVIMENTOS_V6_PRESETS;
   const pct = interpolate(
     frame,
@@ -2616,26 +2871,42 @@ const FlashOverlayChassi: React.FC<{
 
 export type ChassiRaioXProps = {
   config: ProdutoVideoConfig;
+  palcoTema?: PalcoTema;
 };
 
-const renderizarCena = (frame: number, cena: CenaConfig): React.ReactNode => {
+const renderizarCena = (
+  frame: number,
+  cena: CenaConfig,
+  palcos: PalcosConfig,
+): React.ReactNode => {
   switch (cena.tipo) {
     case 'gancho_display':
-      return <RenderizadorCenaGanchoDisplay key={cena.id} frame={frame} cena={cena} />;
+      return (
+        <RenderizadorCenaGanchoDisplay key={cena.id} frame={frame} cena={cena} palcos={palcos} />
+      );
     case 'objeto_mira':
-      return <RenderizadorCenaObjetoMira key={cena.id} frame={frame} cena={cena} />;
+      return (
+        <RenderizadorCenaObjetoMira key={cena.id} frame={frame} cena={cena} palcos={palcos} />
+      );
     case 'medidor_progresso':
-      return <RenderizadorCenaMedidorProgresso key={cena.id} frame={frame} cena={cena} />;
+      return (
+        <RenderizadorCenaMedidorProgresso key={cena.id} frame={frame} cena={cena} palcos={palcos} />
+      );
     case 'confronto_duplo':
-      return <RenderizadorCenaConfrontoDuplo key={cena.id} frame={frame} cena={cena} />;
+      return (
+        <RenderizadorCenaConfrontoDuplo key={cena.id} frame={frame} cena={cena} palcos={palcos} />
+      );
     case 'cta_fechamento':
-      return <RenderizadorCenaCtaFechamento key={cena.id} frame={frame} cena={cena} />;
+      return (
+        <RenderizadorCenaCtaFechamento key={cena.id} frame={frame} cena={cena} palcos={palcos} />
+      );
   }
 };
 
-export const ChassiRaioX: React.FC<ChassiRaioXProps> = ({config}) => {
+export const ChassiRaioX: React.FC<ChassiRaioXProps> = ({config, palcoTema}) => {
   const frame = useCurrentFrame();
   const {largura, splitY} = CHASSI_DIMENSOES;
+  const palcos = obterPalcosTema(palcoTema ?? config.palcoTema ?? 'claroColorido');
   const shake = calcularTremorPico(frame, config.picosTremor);
 
   const cortinaCfg = config.cortinaTransicao;
@@ -2657,10 +2928,10 @@ export const ChassiRaioX: React.FC<ChassiRaioXProps> = ({config}) => {
 
   const palcoFundoBase =
     palcoAtivo === 'gancho_escuro'
-      ? PALCOS.gancho_escuro.fundoBase
+      ? palcos.gancho_escuro.fundoBase
       : palcoAtivo === 'cta_escuro'
-        ? PALCOS.cta_escuro.fundoBase
-        : PALCOS.palco_claro.fundoBase;
+        ? palcos.cta_escuro.fundoBase
+        : palcos.palco_claro.fundoBase;
 
   // Cortina RAIO-X opcional (subida p/ tela cheia e descida p/ 50/50 no CTA)
   const estadoRaioX = config.cortinaRaioX
@@ -2716,23 +2987,27 @@ export const ChassiRaioX: React.FC<ChassiRaioXProps> = ({config}) => {
           {emCortinaInicial && cenaPosCortina?.palco === 'palco_claro' ? (
             <PalcoClaroVivo
               frame={frame}
+              palcos={palcos}
+              cenas={config.cenas}
               semanticaTimeline={config.semanticaTimeline}
               glowYKeyframes={config.glowYKeyframes}
             />
           ) : palcoAtivo === 'palco_claro' ? (
             <PalcoClaroVivo
               frame={frame}
+              palcos={palcos}
+              cenas={config.cenas}
               semanticaTimeline={config.semanticaTimeline}
               glowYKeyframes={config.glowYKeyframes}
             />
           ) : palcoAtivo === 'cta_escuro' ? (
-            <PalcoCtaEscuro />
+            <PalcoCtaEscuro palcos={palcos} />
           ) : null}
 
           {/* Conteúdo das cenas além do gancho */}
           {config.cenas.slice(1).map((cena) => {
             if (frame < cena.inicio || frame >= cena.fim) return null;
-            return renderizarCena(frame, cena);
+            return renderizarCena(frame, cena, palcos);
           })}
 
           {/* Cena 1 (Gancho Escuro) com cortina de cima para baixo */}
@@ -2747,17 +3022,19 @@ export const ChassiRaioX: React.FC<ChassiRaioXProps> = ({config}) => {
               }}
             >
               {cenaGancho.palco === 'gancho_escuro' ? (
-                <PalcoGanchoEscuro frame={frame} />
+                <PalcoGanchoEscuro frame={frame} palcos={palcos} />
               ) : cenaGancho.palco === 'cta_escuro' ? (
-                <PalcoCtaEscuro />
+                <PalcoCtaEscuro palcos={palcos} />
               ) : (
                 <PalcoClaroVivo
                   frame={frame}
+                  palcos={palcos}
+                  cenas={config.cenas}
                   semanticaTimeline={config.semanticaTimeline}
                   glowYKeyframes={config.glowYKeyframes}
                 />
               )}
-              {renderizarCena(frame, cenaGancho)}
+              {renderizarCena(frame, cenaGancho, palcos)}
             </div>
           ) : null}
 
@@ -2794,6 +3071,7 @@ export const ChassiRaioX: React.FC<ChassiRaioXProps> = ({config}) => {
         <BarraRaioXGlobal
           frame={frame}
           duracaoTotalFrames={config.duracaoTotalFrames}
+          palcos={palcos}
           topPx={barraTopPx}
         />
       </div>
