@@ -1,4 +1,5 @@
 import React from 'react';
+import {ALL_FORMATS, Input, UrlSource} from 'mediabunny';
 import {loadFont as loadAnton} from '@remotion/google-fonts/Anton';
 import {
   AbsoluteFill,
@@ -67,6 +68,9 @@ export const CHASSI_DIMENSOES = {
 // CONTRATO TIPADO DE CENAS E PRODUTO (CONSUMIDO POR ChassiRaioX)
 // ============================================================================
 
+export const CHASSI_PLAYBACK_RATE_MIN = 0.85;
+export const CHASSI_PLAYBACK_RATE_MAX = 1.15;
+
 export interface TakeInferiorSegmento {
   readonly inicio: number;
   readonly fim: number;
@@ -78,6 +82,7 @@ export interface TakeInferiorSegmento {
   readonly startFrom?: number;
   readonly endAt?: number;
   readonly playbackRate?: number;
+  readonly duracaoRealSeg?: number;
 }
 
 export interface FlashEvento {
@@ -352,14 +357,18 @@ export interface CenaCtaFechamentoConfig {
   readonly exibirSeta?: boolean;
 }
 
-export type CenaConfig =
+export type CenaConfig = (
   | CenaGanchoDisplayConfig
   | CenaObjetoMiraConfig
   | CenaMedidorProgressoConfig
   | CenaConfrontoDuploConfig
   | CenaSemanaAcumuloConfig
   | CenaDoisTemposFocoConfig
-  | CenaCtaFechamentoConfig;
+  | CenaCtaFechamentoConfig
+) & {
+  readonly audioSrc?: string;
+  readonly audioDuracaoSeg?: number;
+};
 
 export interface CortinaRaioXEtiqueta {
   readonly texto: string;
@@ -383,6 +392,8 @@ export interface CortinaRaioXConfig {
   readonly videoStartFrom?: number;
   readonly videoEndAt?: number;
   readonly videoPlaybackRate?: number;
+  readonly videoDuracaoRealSeg?: number;
+  readonly videoSegmentos?: readonly TakeInferiorSegmento[];
   readonly etiquetas: readonly CortinaRaioXEtiqueta[];
   readonly seloSuperior?: string;
 }
@@ -681,6 +692,453 @@ const useChecagemPngsChassi = (config: ProdutoVideoConfig): void => {
       ativo = false;
     };
   }, [chave, handle, pngs]);
+};
+
+// ============================================================================
+// BLINDAGEM DE TEMPO E PLAYBACK DO CHASSI (ÁUDIO REAL + CORTES SEM CONGELAMENTO)
+// ============================================================================
+
+const audioDuracaoCache = new Map<string, Promise<number | undefined>>();
+const videoDuracaoCache = new Map<string, Promise<number | undefined>>();
+
+const limitarPlaybackRateChassi = (rate: number): number =>
+  Math.max(CHASSI_PLAYBACK_RATE_MIN, Math.min(CHASSI_PLAYBACK_RATE_MAX, rate));
+
+const lerDuracaoAudioTagFallback = (url: string): Promise<number | undefined> =>
+  new Promise((resolve) => {
+    if (typeof document === 'undefined') {
+      resolve(undefined);
+      return;
+    }
+    const audio = document.createElement('audio');
+    audio.preload = 'metadata';
+    const limpar = () => {
+      audio.removeEventListener('loadedmetadata', onOk);
+      audio.removeEventListener('error', onErr);
+      audio.remove();
+    };
+    const onOk = () => {
+      const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : undefined;
+      limpar();
+      resolve(dur);
+    };
+    const onErr = () => {
+      limpar();
+      resolve(undefined);
+    };
+    audio.addEventListener('loadedmetadata', onOk, {once: true});
+    audio.addEventListener('error', onErr, {once: true});
+    audio.src = url;
+  });
+
+const obterDuracaoMidiaReal = (
+  src: string,
+  tipo: 'audio' | 'video',
+): Promise<number | undefined> => {
+  const cache = tipo === 'audio' ? audioDuracaoCache : videoDuracaoCache;
+  const existente = cache.get(src);
+  if (existente) return existente;
+
+  const promessa = (async (): Promise<number | undefined> => {
+    const url = staticFile(src);
+    let input: Input | null = null;
+    try {
+      input = new Input({
+        formats: ALL_FORMATS,
+        source: new UrlSource(url),
+      });
+      if (tipo === 'video') {
+        const track = await input.getPrimaryVideoTrack();
+        const dur = track ? await track.computeDuration() : await input.computeDuration();
+        if (Number.isFinite(dur) && dur > 0) return dur;
+      } else {
+        const track = await input.getPrimaryAudioTrack();
+        const dur = track ? await track.computeDuration() : await input.computeDuration();
+        if (Number.isFinite(dur) && dur > 0) return dur;
+      }
+    } catch {
+      // Fallback abaixo caso o container não seja parseado via UrlSource
+    } finally {
+      try {
+        input?.dispose();
+      } catch {
+        // Ignora erro ao descartar handle
+      }
+    }
+    if (tipo === 'audio') {
+      return lerDuracaoAudioTagFallback(url);
+    }
+    return undefined;
+  })();
+
+  cache.set(src, promessa);
+  return promessa;
+};
+
+export interface AjusteVideoCenaParams {
+  readonly duracaoCenaFrames: number;
+  readonly fps: number;
+  readonly videoDuracaoSeg?: number;
+  readonly startFrom?: number;
+  readonly endAt?: number;
+  readonly playbackRate?: number;
+  readonly loopFrames?: number;
+}
+
+export interface AjusteVideoCenaResultado {
+  readonly startFrom: number;
+  readonly endAt: number | undefined;
+  readonly playbackRate: number;
+  readonly usarLoop: boolean;
+  readonly loopFrames: number;
+}
+
+/**
+ * Garante preenchimento de 100% dos frames da cena na metade inferior ou overlay Raio-X:
+ * - Limita playbackRate estritamente entre 0.85 e 1.15.
+ * - Ajusta playbackRate suave ou loop seguro quando o clipe é menor que a cena,
+ *   proibindo qualquer congelamento no último frame.
+ */
+export const calcularAjusteVideoParaCena = (
+  params: AjusteVideoCenaParams,
+): AjusteVideoCenaResultado => {
+  const durCena = Math.max(1, Math.round(params.duracaoCenaFrames));
+  const fps = Math.max(1, params.fps || CHASSI_DIMENSOES.fpsPadrao);
+  const videoDur = params.videoDuracaoSeg;
+
+  if (videoDur === undefined || !Number.isFinite(videoDur) || videoDur <= 0) {
+    const rate = limitarPlaybackRateChassi(params.playbackRate ?? 1.0);
+    return {
+      startFrom: Math.max(0, Math.round(params.startFrom ?? 0)),
+      endAt: params.endAt,
+      playbackRate: rate,
+      usarLoop: params.loopFrames !== undefined,
+      loopFrames: Math.max(1, Math.round(params.loopFrames ?? durCena)),
+    };
+  }
+
+  const totalSourceFrames = Math.max(2, Math.floor(videoDur * fps));
+  const safeMaxSourceFrame = totalSourceFrames - 1;
+  let startFrom = Math.max(0, Math.round(params.startFrom ?? 0));
+  if (startFrom >= safeMaxSourceFrame) {
+    startFrom = startFrom % Math.max(1, safeMaxSourceFrame - 1);
+  }
+  const endBound =
+    params.endAt !== undefined
+      ? Math.min(safeMaxSourceFrame, Math.max(startFrom + 1, Math.round(params.endAt)))
+      : safeMaxSourceFrame;
+  let availableFrames = Math.max(1, endBound - startFrom);
+
+  const requestedRate =
+    params.playbackRate !== undefined ? limitarPlaybackRateChassi(params.playbackRate) : undefined;
+
+  // Caso 1: Já existe uma taxa solicitada (limitada a 0.85..1.15) e o trecho cobre 100% da cena.
+  if (requestedRate !== undefined && durCena * requestedRate <= availableFrames) {
+    return {
+      startFrom,
+      endAt: params.endAt !== undefined ? endBound : undefined,
+      playbackRate: requestedRate,
+      usarLoop: false,
+      loopFrames: durCena,
+    };
+  }
+
+  // Caso 2: Sem taxa forçada e o trecho cobre ou se ajusta suavemente (0.85..1.15) para preencher 100%.
+  if (requestedRate === undefined && availableFrames >= durCena) {
+    const rate =
+      availableFrames <= durCena * CHASSI_PLAYBACK_RATE_MAX
+        ? limitarPlaybackRateChassi(availableFrames / durCena)
+        : 1.0;
+    return {
+      startFrom,
+      endAt: params.endAt !== undefined ? endBound : undefined,
+      playbackRate: rate,
+      usarLoop: false,
+      loopFrames: durCena,
+    };
+  }
+
+  // Caso 3: Trecho levemente menor que a cena (entre 85% e 100%) -> reduz playbackRate suave até 0.85.
+  if (availableFrames >= durCena * CHASSI_PLAYBACK_RATE_MIN) {
+    const rate = limitarPlaybackRateChassi(availableFrames / durCena);
+    return {
+      startFrom,
+      endAt: params.endAt !== undefined ? endBound : undefined,
+      playbackRate: rate,
+      usarLoop: false,
+      loopFrames: durCena,
+    };
+  }
+
+  // Caso 4: startFrom avançado deixou menos frames que o necessário, mas o vídeo bruto tem frames antes.
+  if (startFrom > 0 && safeMaxSourceFrame >= Math.ceil(durCena * CHASSI_PLAYBACK_RATE_MIN)) {
+    const neededAtMin = Math.ceil(durCena * CHASSI_PLAYBACK_RATE_MIN);
+    startFrom = Math.max(0, endBound - neededAtMin);
+    availableFrames = Math.max(1, endBound - startFrom);
+    const rate = limitarPlaybackRateChassi(availableFrames / durCena);
+    return {
+      startFrom,
+      endAt: params.endAt !== undefined ? endBound : undefined,
+      playbackRate: rate,
+      usarLoop: false,
+      loopFrames: durCena,
+    };
+  }
+
+  // Caso 5: Vídeo completo é menor que 0.85 * durCena -> estica para 0.85 e faz loop estritamente antes do último frame.
+  const rate = requestedRate ?? CHASSI_PLAYBACK_RATE_MIN;
+  const maxSafeLoop = Math.max(1, Math.floor((availableFrames - 0.5) / rate));
+  const loopFrames =
+    params.loopFrames !== undefined ? Math.max(1, Math.min(params.loopFrames, maxSafeLoop)) : maxSafeLoop;
+
+  return {
+    startFrom,
+    endAt: params.endAt !== undefined ? endBound : undefined,
+    playbackRate: rate,
+    usarLoop: true,
+    loopFrames,
+  };
+};
+
+interface MidiaMetadataChassi {
+  readonly audioDuracaoSeg?: number;
+  readonly cenaAudioDuracoesSeg: ReadonlyMap<string, number>;
+  readonly videoDuracoesSeg: ReadonlyMap<string, number>;
+}
+
+const extrairFontesMidia = (config: ProdutoVideoConfig) => {
+  const videos = new Set<string>();
+  for (const take of config.takesInferiores) {
+    if (take.tipo === 'video' && take.src) videos.add(take.src);
+  }
+  if (config.cortinaRaioX) {
+    if (config.cortinaRaioX.videoSrc) videos.add(config.cortinaRaioX.videoSrc);
+    for (const seg of config.cortinaRaioX.videoSegmentos ?? []) {
+      if (seg.tipo === 'video' && seg.src) videos.add(seg.src);
+    }
+  }
+  const cenaAudios = config.cenas
+    .filter((c) => Boolean(c.audioSrc))
+    .map((c) => ({id: c.id, src: c.audioSrc!}));
+  return {
+    videos: Array.from(videos),
+    cenaAudios,
+  };
+};
+
+const useMidiaMetadataChassi = (config: ProdutoVideoConfig): MidiaMetadataChassi => {
+  const {videos, cenaAudios} = React.useMemo(() => extrairFontesMidia(config), [config]);
+  const chave = `${config.audio ?? ''}|${videos.join('|')}|${cenaAudios
+    .map((a) => `${a.id}:${a.src}`)
+    .join('|')}`;
+  const [estado, setEstado] = React.useState<MidiaMetadataChassi>({
+    audioDuracaoSeg: undefined,
+    cenaAudioDuracoesSeg: new Map(),
+    videoDuracoesSeg: new Map(),
+  });
+  const [handle] = React.useState(() =>
+    delayRender(`Carregando metadados de mídia do chassi (${config.id})`),
+  );
+
+  React.useEffect(() => {
+    let ativo = true;
+    Promise.all([
+      config.audio ? obterDuracaoMidiaReal(config.audio, 'audio') : Promise.resolve(undefined),
+      Promise.all(
+        videos.map(async (src) => [src, await obterDuracaoMidiaReal(src, 'video')] as const),
+      ),
+      Promise.all(
+        cenaAudios.map(
+          async (item) => [item.id, await obterDuracaoMidiaReal(item.src, 'audio')] as const,
+        ),
+      ),
+    ])
+      .then(([audioDuracaoSeg, videoEntries, cenaAudioEntries]) => {
+        if (!ativo) return;
+        const videoDuracoesSeg = new Map<string, number>();
+        for (const [src, dur] of videoEntries) {
+          if (dur !== undefined) videoDuracoesSeg.set(src, dur);
+        }
+        const cenaAudioDuracoesSeg = new Map<string, number>();
+        for (const [id, dur] of cenaAudioEntries) {
+          if (dur !== undefined) cenaAudioDuracoesSeg.set(id, dur);
+        }
+        setEstado({audioDuracaoSeg, cenaAudioDuracoesSeg, videoDuracoesSeg});
+        continueRender(handle);
+      })
+      .catch(() => {
+        if (ativo) continueRender(handle);
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [chave, config.audio, handle, videos, cenaAudios]);
+
+  return estado;
+};
+
+const TOLERANCIA_AUDIO_FRAMES = 4;
+
+/**
+ * Sincroniza a duração das cenas e dos takes inferiores com a duração real do áudio/narração
+ * e fecha eventuais lacunas entre cenas/takes para impedir flash ou tela branca.
+ */
+export const sincronizarCenasComAudio = (
+  config: ProdutoVideoConfig,
+  audioDuracaoSeg?: number,
+  cenaAudioDuracoesSeg?: ReadonlyMap<string, number>,
+): {
+  readonly duracaoTotalEfetiva: number;
+  readonly cenas: readonly CenaConfig[];
+  readonly takesInferiores: readonly TakeInferiorSegmento[];
+  readonly cortinaRaioX: CortinaRaioXConfig | undefined;
+} => {
+  const fps = Math.max(1, config.fps ?? CHASSI_DIMENSOES.fpsPadrao);
+  const temAudiosPorCena = config.cenas.some(
+    (c) => (cenaAudioDuracoesSeg?.get(c.id) ?? c.audioDuracaoSeg) !== undefined,
+  );
+
+  let fatorGlobal = 1;
+  let duracaoTotalEfetiva = Math.max(30, config.duracaoTotalFrames);
+
+  if (!temAudiosPorCena && audioDuracaoSeg !== undefined && Number.isFinite(audioDuracaoSeg) && audioDuracaoSeg > 0) {
+    const audioFrames = Math.max(30, Math.ceil(audioDuracaoSeg * fps));
+    if (Math.abs(audioFrames - config.duracaoTotalFrames) > TOLERANCIA_AUDIO_FRAMES) {
+      fatorGlobal = audioFrames / Math.max(1, config.duracaoTotalFrames);
+      duracaoTotalEfetiva = audioFrames;
+    }
+  }
+
+  let cenas: CenaConfig[];
+  if (temAudiosPorCena) {
+    let cursor = 0;
+    cenas = config.cenas.map((cena) => {
+      const durSeg = cenaAudioDuracoesSeg?.get(cena.id) ?? cena.audioDuracaoSeg;
+      const dur =
+        durSeg !== undefined && Number.isFinite(durSeg) && durSeg > 0
+          ? Math.max(1, Math.round(durSeg * fps))
+          : Math.max(1, cena.fim - cena.inicio);
+      const inicio = cursor;
+      const fim = cursor + dur;
+      cursor = fim;
+      return {...cena, inicio, fim};
+    });
+    duracaoTotalEfetiva = Math.max(30, cursor);
+  } else if (fatorGlobal !== 1) {
+    cenas = config.cenas.map((cena) => ({
+      ...cena,
+      inicio: Math.round(cena.inicio * fatorGlobal),
+      fim: Math.round(cena.fim * fatorGlobal),
+    }));
+  } else {
+    cenas = config.cenas.map((c) => ({...c}));
+  }
+
+  const cortinaRaioX: CortinaRaioXConfig | undefined = config.cortinaRaioX
+    ? fatorGlobal !== 1
+      ? {
+          ...config.cortinaRaioX,
+          inicio: Math.round(config.cortinaRaioX.inicio * fatorGlobal),
+          fim: Math.round(config.cortinaRaioX.fim * fatorGlobal),
+          videoSegmentos: config.cortinaRaioX.videoSegmentos?.map((seg) => ({
+            ...seg,
+            inicio: Math.round(seg.inicio * fatorGlobal),
+            fim: Math.round(seg.fim * fatorGlobal),
+          })),
+        }
+      : config.cortinaRaioX
+    : undefined;
+
+  // Garante continuidade sem lacunas entre cenas consecutivas (sem flash entre cenas)
+  for (let i = 0; i < cenas.length - 1; i++) {
+    const atual = cenas[i];
+    const proxima = cenas[i + 1];
+    const cobertaPorCortina =
+      cortinaRaioX !== undefined &&
+      atual.fim >= cortinaRaioX.inicio &&
+      proxima.inicio <= cortinaRaioX.fim;
+    if (!cobertaPorCortina && atual.fim !== proxima.inicio) {
+      cenas[i] = {...atual, fim: Math.max(atual.inicio + 1, proxima.inicio)};
+    }
+  }
+  if (cenas.length > 0 && cenas[cenas.length - 1].fim < duracaoTotalEfetiva) {
+    const ultima = cenas[cenas.length - 1];
+    cenas[cenas.length - 1] = {...ultima, fim: duracaoTotalEfetiva};
+  }
+
+  // Garante takes inferiores cobrindo 100% da timeline sem buracos nem tela vazia
+  const takesBase = config.takesInferiores.map((t) =>
+    fatorGlobal !== 1
+      ? {
+          ...t,
+          inicio: Math.round(t.inicio * fatorGlobal),
+          fim: Math.round(t.fim * fatorGlobal),
+        }
+      : {...t},
+  );
+  takesBase.sort((a, b) => a.inicio - b.inicio);
+  if (takesBase.length > 0) {
+    takesBase[0] = {...takesBase[0], inicio: 0};
+    for (let i = 0; i < takesBase.length - 1; i++) {
+      const atual = takesBase[i];
+      const prox = takesBase[i + 1];
+      if (atual.fim < prox.inicio) {
+        takesBase[i] = {...atual, fim: prox.inicio};
+      } else if (atual.fim > prox.inicio) {
+        takesBase[i] = {...atual, fim: Math.max(atual.inicio + 1, prox.inicio)};
+      }
+    }
+    const ultimoIdx = takesBase.length - 1;
+    if (takesBase[ultimoIdx].fim < duracaoTotalEfetiva) {
+      takesBase[ultimoIdx] = {...takesBase[ultimoIdx], fim: duracaoTotalEfetiva};
+    }
+  }
+
+  return {
+    duracaoTotalEfetiva,
+    cenas,
+    takesInferiores: takesBase,
+    cortinaRaioX,
+  };
+};
+
+/**
+ * Helper para `calculateMetadata` no Root.tsx: garante que `durationInFrames` da composição
+ * acompanhe a duração real do áudio/narração do produto.
+ */
+export const calcularMetadataChassi = async ({
+  props,
+}: {
+  props: ChassiRaioXProps;
+}): Promise<{
+  durationInFrames: number;
+  fps: number;
+  width: number;
+  height: number;
+}> => {
+  const fps = props.config.fps ?? CHASSI_DIMENSOES.fpsPadrao;
+  let durationInFrames = Math.max(30, props.config.duracaoTotalFrames);
+
+  try {
+    if (props.config.audio) {
+      const audioDur = await obterDuracaoMidiaReal(props.config.audio, 'audio');
+      if (audioDur !== undefined && Number.isFinite(audioDur) && audioDur > 0) {
+        const audioFrames = Math.max(30, Math.ceil(audioDur * fps));
+        if (Math.abs(audioFrames - durationInFrames) > TOLERANCIA_AUDIO_FRAMES) {
+          durationInFrames = audioFrames;
+        }
+      }
+    }
+  } catch {
+    // Mantém duração configurada em caso de indisponibilidade de metadado
+  }
+
+  return {
+    durationInFrames,
+    fps,
+    width: CHASSI_DIMENSOES.largura,
+    height: CHASSI_DIMENSOES.altura,
+  };
 };
 
 // ============================================================================
@@ -4211,12 +4669,15 @@ const BarraRaioXGlobal: React.FC<{
 
 const MetadeInferiorReal: React.FC<{
   frame: number;
+  fps: number;
   takes: readonly TakeInferiorSegmento[];
-}> = ({frame, takes}) => {
+  videoDuracoesSeg: ReadonlyMap<string, number>;
+}> = ({frame, fps, takes, videoDuracoesSeg}) => {
   const {largura, altura, splitY} = CHASSI_DIMENSOES;
   const pushIn = (inicio: number, fim: number, maxDelta = 0.04): number => {
+    if (maxDelta <= 0) return 1;
     const t = interpolate(frame, [inicio, fim], [0, 1], CHASSI_CLAMP);
-    return 1 + maxDelta * t + Math.sin(frame * 0.03) * 0.005;
+    return Math.max(1, 1 + maxDelta * t + Math.sin(frame * 0.03) * 0.005);
   };
 
   return (
@@ -4235,6 +4696,7 @@ const MetadeInferiorReal: React.FC<{
         const duracao = Math.max(1, take.fim - take.inicio);
         if (take.tipo === 'imagem') {
           if (frame < take.inicio || frame >= take.fim) return null;
+          const scale = pushIn(take.inicio, take.fim, take.pushInMax ?? 0.04);
           return (
             <Img
               key={`take-img-${idx}`}
@@ -4244,32 +4706,47 @@ const MetadeInferiorReal: React.FC<{
                 height: '100%',
                 objectFit: 'cover',
                 objectPosition: take.objectPosition,
-                transform: `scale(${pushIn(take.inicio, take.fim, take.pushInMax ?? 0.04)})`,
+                transform: scale > 1 ? `scale(${scale})` : undefined,
                 transformOrigin: '50% 50%',
               }}
             />
           );
         }
+        const ajuste = calcularAjusteVideoParaCena({
+          duracaoCenaFrames: duracao,
+          fps,
+          videoDuracaoSeg: videoDuracoesSeg.get(take.src) ?? take.duracaoRealSeg,
+          startFrom: take.startFrom,
+          endAt: take.endAt,
+          playbackRate: take.playbackRate,
+          loopFrames: take.loopFrames,
+        });
+        const scale = pushIn(take.inicio, take.fim, take.pushInMax ?? 0.04);
+        const videoEl = (
+          <OffthreadVideo
+            src={staticFile(take.src)}
+            startFrom={ajuste.startFrom}
+            endAt={ajuste.endAt}
+            playbackRate={ajuste.playbackRate}
+            muted
+            volume={0}
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              objectPosition: take.objectPosition,
+              transform: scale > 1 ? `scale(${scale})` : undefined,
+              transformOrigin: '50% 50%',
+            }}
+          />
+        );
         return (
           <Sequence key={`take-vid-${idx}`} from={take.inicio} durationInFrames={duracao}>
-            <Loop durationInFrames={take.loopFrames ?? 90}>
-              <OffthreadVideo
-                src={staticFile(take.src)}
-                startFrom={take.startFrom}
-                endAt={take.endAt}
-                playbackRate={take.playbackRate}
-                muted
-                volume={0}
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'cover',
-                  objectPosition: take.objectPosition,
-                  transform: `scale(${pushIn(take.inicio, take.fim, take.pushInMax ?? 0.04)})`,
-                  transformOrigin: '50% 50%',
-                }}
-              />
-            </Loop>
+            {ajuste.usarLoop ? (
+              <Loop durationInFrames={ajuste.loopFrames}>{videoEl}</Loop>
+            ) : (
+              videoEl
+            )}
           </Sequence>
         );
       })}
@@ -4289,8 +4766,10 @@ const MetadeInferiorReal: React.FC<{
 
 const CortinaRaioXOverlay: React.FC<{
   frame: number;
+  fps: number;
   config: CortinaRaioXConfig;
-}> = ({frame, config}) => {
+  videoDuracoesSeg: ReadonlyMap<string, number>;
+}> = ({frame, fps, config, videoDuracoesSeg}) => {
   const {largura, altura, splitY} = CHASSI_DIMENSOES;
   const estado = calcularCortinaRaioX(
     frame,
@@ -4359,6 +4838,50 @@ const CortinaRaioXOverlay: React.FC<{
   const CHIP_SAFE_Y_MIN = 265;
   const CHIP_SAFE_Y_MAX = 1320;
 
+  const segmentosCortina: readonly TakeInferiorSegmento[] = React.useMemo(() => {
+    const base =
+      config.videoSegmentos && config.videoSegmentos.length > 0
+        ? config.videoSegmentos
+        : [
+            {
+              inicio: config.inicio,
+              fim: config.fim,
+              tipo: 'video' as const,
+              src: config.videoSrc,
+              objectPosition: config.videoObjectPosition ?? 'center 45%',
+              loopFrames: config.videoLoopFrames,
+              startFrom: config.videoStartFrom,
+              endAt: config.videoEndAt,
+              playbackRate: config.videoPlaybackRate,
+              duracaoRealSeg: config.videoDuracaoRealSeg,
+            },
+          ];
+    const ordenados = [...base]
+      .map((s) => ({
+        ...s,
+        inicio: Math.max(config.inicio, s.inicio),
+        fim: Math.min(config.fim, s.fim),
+      }))
+      .filter((s) => s.fim > s.inicio)
+      .sort((a, b) => a.inicio - b.inicio);
+    if (ordenados.length > 0) {
+      ordenados[0] = {...ordenados[0], inicio: config.inicio};
+      for (let i = 0; i < ordenados.length - 1; i++) {
+        if (ordenados[i].fim !== ordenados[i + 1].inicio) {
+          ordenados[i] = {
+            ...ordenados[i],
+            fim: Math.max(ordenados[i].inicio + 1, ordenados[i + 1].inicio),
+          };
+        }
+      }
+      const last = ordenados.length - 1;
+      if (ordenados[last].fim < config.fim) {
+        ordenados[last] = {...ordenados[last], fim: config.fim};
+      }
+    }
+    return ordenados;
+  }, [config]);
+
   return (
     <div
       style={{
@@ -4373,27 +4896,43 @@ const CortinaRaioXOverlay: React.FC<{
         boxShadow: '0 -12px 36px rgba(56, 189, 248, 0.32)',
       }}
     >
-      <Sequence
-        from={config.inicio}
-        durationInFrames={Math.max(1, config.fim - config.inicio)}
-      >
-        <Loop durationInFrames={config.videoLoopFrames ?? 90}>
+      {segmentosCortina.map((seg, idx) => {
+        const durSeg = Math.max(1, seg.fim - seg.inicio);
+        const ajuste = calcularAjusteVideoParaCena({
+          duracaoCenaFrames: durSeg,
+          fps,
+          videoDuracaoSeg: videoDuracoesSeg.get(seg.src) ?? seg.duracaoRealSeg,
+          startFrom: seg.startFrom,
+          endAt: seg.endAt,
+          playbackRate: seg.playbackRate,
+          loopFrames: seg.loopFrames,
+        });
+        const videoEl = (
           <OffthreadVideo
-            src={staticFile(config.videoSrc)}
-            startFrom={config.videoStartFrom}
-            endAt={config.videoEndAt}
-            playbackRate={config.videoPlaybackRate}
+            src={staticFile(seg.src)}
+            startFrom={ajuste.startFrom}
+            endAt={ajuste.endAt}
+            playbackRate={ajuste.playbackRate}
             muted
             volume={0}
             style={{
               width: '100%',
               height: '100%',
               objectFit: 'cover',
-              objectPosition: config.videoObjectPosition ?? 'center 45%',
+              objectPosition: seg.objectPosition,
             }}
           />
-        </Loop>
-      </Sequence>
+        );
+        return (
+          <Sequence key={`rx-seg-${idx}`} from={seg.inicio} durationInFrames={durSeg}>
+            {ajuste.usarLoop ? (
+              <Loop durationInFrames={ajuste.loopFrames}>{videoEl}</Loop>
+            ) : (
+              videoEl
+            )}
+          </Sequence>
+        );
+      })}
 
       <div
         style={{
@@ -4881,10 +5420,17 @@ const renderizarCena = (
 
 export const ChassiRaioX: React.FC<ChassiRaioXProps> = ({config, palcoTema}) => {
   useChecagemPngsChassi(config);
+  const midia = useMidiaMetadataChassi(config);
   const frame = useCurrentFrame();
+  const fps = config.fps ?? CHASSI_DIMENSOES.fpsPadrao;
   const {largura, splitY} = CHASSI_DIMENSOES;
   const palcos = obterPalcosTema(palcoTema ?? config.palcoTema ?? 'claroColorido');
   const shake = calcularTremorPico(frame, config.picosTremor);
+
+  const timeline = React.useMemo(
+    () => sincronizarCenasComAudio(config, midia.audioDuracaoSeg, midia.cenaAudioDuracoesSeg),
+    [config, midia.audioDuracaoSeg, midia.cenaAudioDuracoesSeg],
+  );
 
   const cortinaCfg = config.cortinaTransicao;
   const cortinaFim = cortinaCfg ? cortinaCfg.inicio + cortinaCfg.duracao : 0;
@@ -4893,15 +5439,15 @@ export const ChassiRaioX: React.FC<ChassiRaioXProps> = ({config, palcoTema}) => 
     : {progresso: 1, clipPath: 'inset(100% 0 0 0)'};
 
   const cenaAtiva =
-    config.cenas.find((c) => frame >= c.inicio && frame < c.fim) ??
-    config.cenas[config.cenas.length - 1];
+    timeline.cenas.find((c) => frame >= c.inicio && frame < c.fim) ??
+    timeline.cenas[timeline.cenas.length - 1];
   const palcoAtivo: NomePalco = cenaAtiva?.palco ?? 'palco_claro';
 
   // Cena revelada por baixo durante a cortina do gancho -> 50/50
   const emCortinaInicial =
     cortinaCfg !== undefined && frame >= cortinaCfg.inicio && frame < cortinaFim;
-  const cenaGancho = config.cenas[0];
-  const cenaPosCortina = config.cenas.find((c) => c.inicio >= cortinaFim) ?? config.cenas[1];
+  const cenaGancho = timeline.cenas[0];
+  const cenaPosCortina = timeline.cenas.find((c) => c.inicio >= cortinaFim) ?? timeline.cenas[1];
 
   const palcoFundoBase =
     palcoAtivo === 'gancho_escuro'
@@ -4911,26 +5457,26 @@ export const ChassiRaioX: React.FC<ChassiRaioXProps> = ({config, palcoTema}) => 
         : palcos.palco_claro.fundoBase;
 
   // Cortina RAIO-X opcional (subida p/ tela cheia e descida p/ 50/50 no CTA)
-  const estadoRaioX = config.cortinaRaioX
+  const estadoRaioX = timeline.cortinaRaioX
     ? calcularCortinaRaioX(
         frame,
-        config.cortinaRaioX.inicio,
-        config.cortinaRaioX.fim,
+        timeline.cortinaRaioX.inicio,
+        timeline.cortinaRaioX.fim,
         splitY,
         CHASSI_DIMENSOES.altura,
-        config.cortinaRaioX.duracaoSubida,
-        config.cortinaRaioX.duracaoDescida,
+        timeline.cortinaRaioX.duracaoSubida,
+        timeline.cortinaRaioX.duracaoDescida,
       )
     : null;
 
   const barraTopPx =
     estadoRaioX && estadoRaioX.ativa
-      ? config.cortinaRaioX?.barraYFinal !== undefined
+      ? timeline.cortinaRaioX?.barraYFinal !== undefined
         ? (() => {
-            const inicioRx = config.cortinaRaioX.inicio;
-            const fimRx = config.cortinaRaioX.fim;
-            const durDesce = config.cortinaRaioX.duracaoDescidaBarra ?? 22;
-            const durRetorna = config.cortinaRaioX.duracaoDescida ?? 10;
+            const inicioRx = timeline.cortinaRaioX.inicio;
+            const fimRx = timeline.cortinaRaioX.fim;
+            const durDesce = timeline.cortinaRaioX.duracaoDescidaBarra ?? 22;
+            const durRetorna = timeline.cortinaRaioX.duracaoDescida ?? 10;
             const descidaT = interpolate(
               frame,
               [inicioRx, inicioRx + Math.max(1, durDesce)],
@@ -4946,7 +5492,7 @@ export const ChassiRaioX: React.FC<ChassiRaioXProps> = ({config, palcoTema}) => 
             return interpolate(
               descidaT * (1 - retornoT),
               [0, 1],
-              [splitY, config.cortinaRaioX.barraYFinal],
+              [splitY, timeline.cortinaRaioX.barraYFinal],
               CHASSI_CLAMP,
             );
           })()
@@ -4996,7 +5542,7 @@ export const ChassiRaioX: React.FC<ChassiRaioXProps> = ({config, palcoTema}) => 
           ) : null}
 
           {/* Conteúdo das cenas além do gancho */}
-          {config.cenas.slice(1).map((cena) => {
+          {timeline.cenas.slice(1).map((cena) => {
             if (frame < cena.inicio || frame >= cena.fim) return null;
             return renderizarCena(frame, cena, palcos);
           })}
@@ -5050,17 +5596,27 @@ export const ChassiRaioX: React.FC<ChassiRaioXProps> = ({config, palcoTema}) => 
         </div>
 
         {/* Metade Inferior Real */}
-        <MetadeInferiorReal frame={frame} takes={config.takesInferiores} />
+        <MetadeInferiorReal
+          frame={frame}
+          fps={fps}
+          takes={timeline.takesInferiores}
+          videoDuracoesSeg={midia.videoDuracoesSeg}
+        />
 
         {/* Cortina RAIO-X nativa (tela cheia em 10 frames com 1-2 etiquetas e retorno p/ 50/50) */}
-        {config.cortinaRaioX ? (
-          <CortinaRaioXOverlay frame={frame} config={config.cortinaRaioX} />
+        {timeline.cortinaRaioX ? (
+          <CortinaRaioXOverlay
+            frame={frame}
+            fps={fps}
+            config={timeline.cortinaRaioX}
+            videoDuracoesSeg={midia.videoDuracoesSeg}
+          />
         ) : null}
 
         {/* Barra RAIO-X Global */}
         <BarraRaioXGlobal
           frame={frame}
-          duracaoTotalFrames={config.duracaoTotalFrames}
+          duracaoTotalFrames={timeline.duracaoTotalEfetiva}
           palcos={palcos}
           topPx={barraTopPx}
         />
@@ -5082,6 +5638,19 @@ export const ChassiRaioX: React.FC<ChassiRaioXProps> = ({config, palcoTema}) => 
       {config.audio ? (
         <Audio src={staticFile(config.audio)} volume={config.audioVolume ?? 1} />
       ) : null}
+
+      {/* Locuções por cena (quando configuradas individualmente) */}
+      {timeline.cenas.map((cena) =>
+        cena.audioSrc ? (
+          <Sequence
+            key={`cena-audio-${cena.id}`}
+            from={cena.inicio}
+            durationInFrames={Math.max(1, cena.fim - cena.inicio)}
+          >
+            <Audio src={staticFile(cena.audioSrc)} volume={config.audioVolume ?? 1} />
+          </Sequence>
+        ) : null,
+      )}
 
       {/* Ticks do display */}
       {config.ticksDisplay
