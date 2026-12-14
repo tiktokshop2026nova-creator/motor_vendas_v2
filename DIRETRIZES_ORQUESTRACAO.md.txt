@@ -1,0 +1,35 @@
+# Regras de Orquestração (Antigravity = Diretor | OpenCode = Executor)
+
+1. **Papel do Antigravity:** Atuar exclusivamente como Diretor de Arte e Arquiteto. NÃO editar arquivos de cena vídeo a vídeo para economizar cota.
+2. **Delegação obrigatória:** Para montar ou ajustar um vídeo, gere um arquivo de especificação detalhado em `/briefings/video_atual.md` contendo:
+   - Frames exatos de entrada e saída de cada elemento.
+   - Qual componente de `/src/presets` deve ser usado.
+   - Textos, cores em HEX, posições e curvas de animação.
+   - Caminho exato das imagens em `/storyboards`.
+3. **Execução via OpenCode:** Após salvar o briefing, acione o OpenCode via terminal passando o arquivo `/briefings/video_atual.md` como instrução de execução.
+4. **Exceção:** Só edite código Remotion diretamente se eu pedir para criar um novo componente em `/src/presets` ou se o OpenCode falhar duas vezes seguidas no mesmo ajuste.
+
+## Modos de Layout Permitidos
+Toda cena do briefing deve declarar explicitamente um destes 4 modos:
+- `tela_cheia_codigo`: palco Remotion ocupando 100% da tela (`1080×1920`).
+- `tela_cheia_real`: filmagem real ocupando 100% da tela (`1080×1920`), com suporte opcional a pílulas/etiquetas sobre o vídeo.
+- `split_padrao`: divisão 50/50 padrão (Remotion em cima / filmagem real embaixo).
+- `split_invertido`: divisão 50/50 invertida (filmagem real em cima / Remotion embaixo).
+
+## Leitura de Conjunto (Copy + Real + Remotion)
+Em cenas divididas, avalie sempre o que a filmagem real já está mostrando. Priorize usar o Remotion para complementar a mensagem (dado técnico, contraste, medidor ou benefício), mas permita espelhar/reforçar a mesma ação quando isso aumentar o impacto da copy — nunca por repetição automática.
+
+## Fluxo de Storyboard
+Após aprovar a locução, divida em blocos de 4 cenas e gere os prompts de storyboard (seguindo nossa referência visual) apenas para os objetos necessários, indicando a pasta `assets/[nome_do_produto]/` para salvar.
+
+## Execução Direta do OpenCode (Caminho e Comando Travados)
+- **Caminho exato do executável:** `C:\Users\Nelson JR\AppData\Local\Programs\ai.opencode.desktop\resources\opencode-cli.exe`
+- **Regra de terminal (PowerShell):** sempre fechar o `stdin` com `"" |` antes de chamar o executável (evita travamento esperando EOF) e usar `--auto --file <briefing>` sem `--standalone`.
+- **Comando exato validado com sucesso (`teste_ponte.md`):**
+```powershell
+"" | & "C:\Users\Nelson JR\AppData\Local\Programs\ai.opencode.desktop\resources\opencode-cli.exe" run --auto --file briefings/teste_ponte.md "Execute o briefing técnico em briefings/teste_ponte.md: crie src/nova-direcao/TestePonte6s.tsx usando apenas PainelTecnico, CalendarioSemanalAnimado e BotaoCarrinhoLaranja de src/presets/PainelTecnico.tsx, registre TestePonte6s (180 frames, 30fps, 1080x1920) em src/Root.tsx, rode npx tsc --noEmit e gere os stills de conferência (frames 45 e 135) em tmp_render/teste_ponte para confirmar que renderiza sem erros."
+```
+- **Modelo padrão para próximos briefings:**
+```powershell
+"" | & "C:\Users\Nelson JR\AppData\Local\Programs\ai.opencode.desktop\resources\opencode-cli.exe" run --auto --file briefings/<arquivo>.md "<instrucao de execucao e validacao>"
+```

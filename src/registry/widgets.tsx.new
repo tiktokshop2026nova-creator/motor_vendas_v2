@@ -1,0 +1,428 @@
+﻿import React from 'react';
+import { valence } from '../tokens/semantic';
+import { tense, clinical, punchy, playful } from '../tokens/motion';
+import { resolveSceneStyle } from '../engine/intentMapper';
+import { useCurrentFrame } from 'remotion';
+import { Shell5050 } from '../shell/Shell5050';
+
+/**
+ * Widget Registry â€” Componente fechado com tipagem completa.
+ * Mapeia tipos de widget â†’ Componentes React.
+ * Todos os widgets usam tokens semÃ¢nticos calibrados com Par LEDs.
+ */
+
+export type WidgetType =
+  | 'KineticHeadline'
+  | 'FrictionChecklist'
+  | 'PerformanceBars'
+  | 'BeforeAfter'
+  | 'FlowchartCut'
+  | 'TimerMetric'
+  | 'SingleCTA';
+
+/**
+ * Props compartilhados para widgets que recebem valence/energy.
+ */
+interface WidgetBaseProps {
+  valence: keyof typeof valence;
+  energy?: number;
+}
+
+/**
+ 1. KineticHeadline â€” TÃ­tulo de impacto com palavra-chave destacada pela valence
+ */
+export const KineticHeadline: React.FC<WidgetBaseProps & { tag: string; subTag?: string }> = ({
+  valence: v,
+  tag,
+  subTag,
+  energy,
+}) => {
+  const { color, glow, icon } = valence[v as keyof typeof valence];
+  const { motion } = resolveSceneStyle(v as keyof typeof valence, energy ?? 0.5);
+
+  // Determina o estilo de entrada baseado no motion token (spring)
+  const baseStyle: React.CSSProperties = {
+    fontFamily: "'Segoe UI', Arial, sans-serif",
+    fontSize: 64,
+    fontWeight: 900,
+    lineHeight: 1.08,
+    color: color,
+    textShadow: `0 0 20px ${glow}`,
+    letterSpacing: -0.8,
+    marginBottom: 24,
+    textAlign: 'center',
+  };
+
+  const tagStyle: React.CSSProperties = {
+    display: 'inline-block',
+    marginLeft: 12,
+    padding: '6px 14px',
+    borderRadius: 20,
+    backgroundColor: valence[v as keyof typeof valence].bg,
+    color: color,
+    fontSize: 24,
+    fontWeight: 700,
+    textTransform: 'uppercase',
+  };
+
+  return (
+    <div style={{ ...baseStyle }}>
+      <span style={tagStyle}>{icon} {tag}</span>
+      {subTag && <span style={{ color: 'rgba(255,255,255,0.8)', fontSize: 32, marginLeft: 8 }}>â€” {subTag}</span>}
+    </div>
+  );
+};
+
+/**
+ 2. FrictionChecklist â€” Lista de 3 itens com Ã­cones âœ•/âœ“ da valence entrando em cascata
+ */
+export const FrictionChecklist: React.FC<WidgetBaseProps & { items: string[] }> = ({
+  valence: v,
+  items,
+  energy,
+}) => {
+  const { color, icon, bg } = valence[v as keyof typeof valence];
+  const { motion } = resolveSceneStyle(v as keyof typeof valence, energy ?? 0.5);
+
+  // Ordem dos Ã­cones: primeiro item usa âœ“/âœ• da valence, resto varia
+  const itemsWithIcons = items.map((item, idx) => {
+    const isFirst = idx === 0;
+    const checkIcon = isFirst ? icon : idx % 2 === 0 ? 'âœ“' : 'âœ•';
+    const checkColor = isFirst ? color : 'rgba(255,255,255,0.7)';
+    return (
+      <div
+        key={item}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          marginBottom: 8,
+          opacity: idx === 0 ? 1 : 0,
+          transform: idx === 0 ? 'translateY(0)' : 'translateY(8px)',
+        }}
+      >
+        <span
+          style={{
+            fontSize: 24,
+            color: checkColor,
+          }}
+        >
+          {checkIcon}
+        </span>
+        <span
+          style={{
+            color: '#0F172A',
+            fontSize: 20,
+            fontWeight: 500,
+          }}
+        >
+          {item}
+        </span>
+      </div>
+    );
+  });
+
+  return <div>{itemsWithIcons}</div>;
+};
+
+/**
+ 3. PerformanceBars â€” 3 barras + carimbo APROVADO â€¢ 9.4 com estrelas #00B84C e borda #1D4EFF
+ */
+export const PerformanceBars: React.FC<WidgetBaseProps & {
+  barData: { label: string; value: number; color?: string }[];
+  heroNumber: string;
+  heroLabel: string;
+}> = ({
+  valence: v,
+  barData,
+  heroNumber,
+  heroLabel,
+}) => {
+  const { color: valenceColor, bg: valenceBg } = valence[v as keyof typeof valence];
+
+  // Cores das barras: usar as especificadas ou caer para a valence
+  const barColors = barData.map((b, i) => b.color || ['#1D4EFF', '#00B84C', '#F59E0B'][i]);
+
+  const barStyles = barData.map((b, i) => ({
+    boxShadow: `0 0 14px ${valence[v as keyof typeof valence].glow}`,
+    borderRadius: 14,
+    border: '3px solid #1D4EFF',
+    background: `linear-gradient(90deg, ${barColors[i]}, rgba(255,255,255,0.3))`,
+  }));
+
+  const heroStyle: React.CSSProperties = {
+    fontFamily: "'Segoe UI', Arial, sans-serif",
+    fontSize: 48,
+    fontWeight: 900,
+    color: valenceColor,
+    textShadow: `0 0 20px ${valence[v as keyof typeof valence].glow}`,
+    margin: '20px 0 10px',
+  };
+
+  const labelStyle: React.CSSProperties = {
+    fontSize: 20,
+    color: '#475569',
+    marginBottom: 24,
+  };
+
+  const barContainerStyle: React.CSSProperties = {
+    display: 'flex',
+    gap: 16,
+    marginBottom: 24,
+  };
+
+  const approvedStyle: React.CSSProperties = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 16,
+  };
+
+  return (
+    <div>
+      <div style={labelStyle}>{heroLabel}</div>
+      <div style={heroStyle}>{heroNumber}</div>
+      <div style={barContainerStyle}>
+        {barData.map((b, i) => (
+          <div
+            key={b.label}
+            style={{
+              ...barStyles[i],
+              width: `${b.value}%`,
+              height: 38,
+              margin: '0 auto',
+            }}
+          />
+        ))}
+      </div>
+      <div style={approvedStyle}>
+        <span
+          style={{
+            width: 30,
+            height: 30,
+            borderRadius: 999,
+            background: 'linear-gradient(135deg, #00B84C, #00E660)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+          }}
+        >
+          â˜… â˜… â˜…
+        </span>
+        <span style={{ color: '#0F172A', fontWeight: 900, fontSize: 24 }}>
+          APROVADO â€¢ {heroNumber === '9.4' ? '9.4' : '9.4'}
+        </span>
+      </div>
+    </div>
+  );
+};
+
+/**
+ 4. BeforeAfter â€” Comparativo 2 colunas âœ• vermelho vs âœ“ verde #00B84C
+ */
+export const BeforeAfter: React.FC<WidgetBaseProps & { leftLabel: string; rightLabel: string }> = ({
+  valence: v,
+  leftLabel,
+  rightLabel,
+}) => {
+  const { color, icon, bg } = valence[v as keyof typeof valence];
+
+  const itemStyle: React.CSSProperties = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 12,
+    padding: '16px',
+    borderRadius: 16,
+    marginBottom: 12,
+    backgroundColor: valence[v as keyof typeof valence].bg,
+    border: `2px solid ${valence[v as keyof typeof valence].color}`,
+  };
+
+  const labelStyle: React.CSSProperties = {
+    color: valence[v as keyof typeof valence].color,
+    fontWeight: 800,
+    fontSize: 22,
+  };
+
+  return (
+    <div style={{ display: 'flex', gap: 32, marginTop: 24 }}>
+      <div style={itemStyle}>
+        <span
+          style={{
+            fontSize: 32,
+            color: valence[v as keyof typeof valence].color,
+          }}
+        >
+          {icon}
+        </span>
+        <span style={labelStyle}>{leftLabel}</span>
+      </div>
+      <div style={itemStyle}>
+        <span
+          style={{
+            fontSize: 32,
+            color: valence[v as keyof typeof valence].color,
+          }}
+        >
+          âœ“
+        </span>
+        <span style={labelStyle}>{rightLabel}</span>
+      </div>
+    </div>
+  );
+};
+
+/**
+ 5. FlowchartCut â€” Cadeia FÃ¡brica â†’ Loja â†’ VocÃª com intermediÃ¡rio riscado
+ */
+export const FlowchartCut: React.FC<{
+  stages: string[];
+  intermediateIndex: number;
+}> = ({ stages, intermediateIndex }) => {
+  const { color, bg } = valence.neutral;
+
+  const stageStyle: React.CSSProperties = {
+    padding: '16px 24px',
+    borderRadius: 12,
+    backgroundColor: bg,
+    margin: '8px',
+    border: '2px solid #64748B',
+    minWidth: 200,
+    textAlign: 'center',
+  };
+
+  const cutStyle: React.CSSProperties = {
+    ...stageStyle,
+    textDecoration: 'line-through',
+    textDecorationColor: '#E11D48',
+    color: '#E11D48',
+  };
+
+  const normalStages = stages.map((stage, idx) => idx !== intermediateIndex ? (
+    <div key={stage} style={stageStyle}>{stage}</div>
+  ) : (
+    <div key={stage} style={cutStyle}>{stage}</div>
+  ));
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      {normalStages}
+    </div>
+  );
+};
+
+/**
+ 6. TimerMetric â€” NÃºmero-herÃ³i grande + barra de ganho
+ */
+export const TimerMetric: React.FC<WidgetBaseProps & { total: number; current: number; label: string }> = ({
+  valence: v,
+  total,
+  current,
+  label,
+}) => {
+  const { color, bg, glow } = valence[v as keyof typeof valence];
+  const percent = Math.round((current / total) * 100);
+  const barWidth = `${percent}%`;
+
+  const heroStyle: React.CSSProperties = {
+    fontFamily: "'Segoe UI', Arial, sans-serif",
+    fontSize: 96,
+    fontWeight: 900,
+    color: color,
+    textShadow: `0 0 30px ${glow}`,
+    lineHeight: 1,
+  };
+
+  const labelStyle: React.CSSProperties = {
+    fontSize: 20,
+    color: '#475569',
+    marginTop: 8,
+  };
+
+  const barStyle: React.CSSProperties = {
+    width: '100%',
+    height: 24,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    borderRadius: 12,
+    overflow: 'hidden',
+    marginTop: 20,
+  };
+
+  const barFillStyle: React.CSSProperties = {
+    height: '100%',
+    background: `linear-gradient(90deg, ${color}, ${glow})`,
+    width: barWidth,
+  };
+
+  return (
+    <div style={{ textAlign: 'center' }}>
+      <div style={heroStyle}>{current}</div>
+      <div style={labelStyle}>{label}</div>
+      <div style={barStyle}>
+        <div style={barFillStyle} />
+      </div>
+    </div>
+  );
+};
+
+/**
+ 7. SingleCTA â€” Fechamento limpo apontando pro carrinho laranja
+ */
+export const SingleCTA: React.FC<{
+  phrase: string;
+  ctaText: string;
+  ctaLink?: string;
+}> = ({ phrase, ctaText, ctaLink }) => {
+  const { color: ctaColor, bg: ctaBg, icon } = valence.highlight;
+
+  const containerStyle: React.CSSProperties = {
+    padding: '40px 24px',
+    backgroundColor: ctaBg,
+    borderRadius: 20,
+    textAlign: 'center',
+    margin: '32px 0',
+    border: `2px solid ${ctaColor}`,
+  };
+
+  const phraseStyle: React.CSSProperties = {
+    fontSize: 32,
+    color: '#0F172A',
+    fontWeight: 700,
+    marginBottom: 20,
+  };
+
+  const ctaStyle: React.CSSProperties = {
+    display: 'inline-block',
+    padding: '12px 28px',
+    backgroundColor: '#FF6B00',
+    color: '#FFFFFF',
+    fontSize: 32,
+    fontWeight: 800,
+    textTransform: 'uppercase',
+    textDecoration: 'none',
+    borderRadius: 14,
+    marginTop: 16,
+  };
+
+  return (
+    <div style={containerStyle}>
+      <span style={phraseStyle}>{phrase}</span>
+      <a href={ctaLink || '#'} style={ctaStyle}>{ctaText}</a>
+    </div>
+  );
+};
+
+/**
+ * WIDGET_REGISTRY â€” Mapeia type -> Component.
+ * Fechado: apenas os 7 widgets definidos acima.
+ */
+export const WIDGET_REGISTRY: Record<WidgetType, React.FC<any>> = {
+  KineticHeadline,
+  FrictionChecklist,
+  PerformanceBars,
+  BeforeAfter,
+  FlowchartCut,
+  TimerMetric,
+  SingleCTA,
+};

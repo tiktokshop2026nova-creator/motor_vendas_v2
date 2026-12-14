@@ -1,0 +1,73 @@
+{
+  "id": "preview_02_moda_editorial",
+  "titulo": "Preview — Conjunto Moda Editorial",
+  "motor": "status_valor",
+  "archetype": "EDITORIAL_FASHION",
+  "videoSrc": "pilotos/01_balanca/takes/01_gancho.mp4",
+  "corProduto": "#B38A55",
+  "corLink": "#111827",
+  "duracaoSegundos": 12,
+  "cenas": [
+    {
+      "id": "moda_1_caimento",
+      "inicioSeg": 0,
+      "duracaoSeg": 4,
+      "fundo": "claro",
+      "tomLuz": "produto",
+      "modoLayout": "remotion_full",
+      "intent": "benefit",
+      "legendaTopo": {
+        "prefixo": "O",
+        "termo": "CAIMENTO",
+        "sufixo": "QUE VALORIZA"
+      },
+      "punchline": "ESTILO EM MOVIMENTO",
+      "tipo": "ImpactoDuplo",
+      "dados": {
+        "frasePrincipal": "CAIMENTO QUE VALORIZA",
+        "pilula": "ESTILO EM MOVIMENTO",
+        "corPilula": "solucao"
+      }
+    },
+    {
+      "id": "moda_2_elegancia",
+      "inicioSeg": 4,
+      "duracaoSeg": 4,
+      "fundo": "claro",
+      "tomLuz": "produto",
+      "modoLayout": "remotion_full",
+      "intent": "benefit",
+      "legendaTopo": {
+        "prefixo": "LEVEZA",
+        "termo": "ELEGÂNCIA",
+        "sufixo": "EM CADA DETALHE"
+      },
+      "punchline": "FLUIDEZ QUE FICA",
+      "tipo": "ComparativoDuplo",
+      "dados": {
+        "titulo": "O ESTILO QUE FICA",
+        "ruimTitulo": "RÍGIDO",
+        "ruimDetalhe": "PERDE O MOVIMENTO",
+        "bomTitulo": "FLUIDO",
+        "bomDetalhe": "CAI COM ELEGÂNCIA"
+      }
+    },
+    {
+      "id": "moda_3_cta",
+      "inicioSeg": 8,
+      "duracaoSeg": 4,
+      "fundo": "claro",
+      "tomLuz": "primaria",
+      "modoLayout": "produto_full",
+      "intent": "cta",
+      "legendaTopo": {
+        "termo": "DÊ ESSE UPGRADE"
+      },
+      "tipo": "FechamentoCTA",
+      "dados": {
+        "frase": "VISTA SUA MELHOR VERSÃO",
+        "subtexto": "ELEGÂNCIA PARA O DIA TODO"
+      }
+    }
+  ]
+}

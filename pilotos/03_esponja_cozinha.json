@@ -1,0 +1,90 @@
+{
+  "id": "preview_03_utilidade_direta",
+  "titulo": "Preview — Esponja Cozinha Utilidade",
+  "motor": "dor_erro",
+  "archetype": "DIRECT_UTILITY",
+  "videoSrc": "pilotos/01_balanca/takes/01_gancho.mp4",
+  "corProduto": "#00B84C",
+  "corLink": "#1D4EFF",
+  "duracaoSegundos": 12,
+  "cenas": [
+    {
+      "id": "utilidade_1_dor",
+      "inicioSeg": 0,
+      "duracaoSeg": 4,
+      "fundo": "escuro",
+      "tomLuz": "alerta",
+      "modoLayout": "remotion_full",
+      "intent": "pain",
+      "legendaTopo": {
+        "prefixo": "A",
+        "termo": "GORDURA GRUDADA",
+        "sufixo": "NÃO SAI"
+      },
+      "punchline": "NÃO SAI",
+      "tipo": "AlertaEditorial",
+      "dados": {
+        "etiqueta": "DOR NA COZINHA",
+        "tituloPrincipal": "GORDURA GRUDADA",
+        "seloPulsante": "NÃO SAI",
+        "corDestaque": "alerta"
+      }
+    },
+    {
+      "id": "utilidade_2_solucao",
+      "inicioSeg": 4,
+      "duracaoSeg": 4,
+      "fundo": "claro",
+      "tomLuz": "produto",
+      "modoLayout": "remotion_full",
+      "intent": "benefit",
+      "legendaTopo": {
+        "prefixo": "A",
+        "termo": "SOLUÇÃO",
+        "sufixo": "EM 1 SEGUNDO"
+      },
+      "punchline": "LIMPA EM 1 SEGUNDO",
+      "tipo": "MicroBeatsSequencia",
+      "dados": {
+        "titulo": "GORDURA GRUDADA",
+        "itens": [
+          {
+            "icone": "erro",
+            "texto": "GORDURA GRUDADA",
+            "detalhe": "A sujeira não sai",
+            "inicioSegRel": 0
+          },
+          {
+            "icone": "erro",
+            "texto": "ESFORÇO DUPLICADO",
+            "detalhe": "Esfregar até cansar",
+            "inicioSegRel": 1.2
+          },
+          {
+            "icone": "solucao",
+            "texto": "1 SEGUNDO",
+            "detalhe": "Limpa rápido e sem esforço",
+            "inicioSegRel": 2.4
+          }
+        ]
+      }
+    },
+    {
+      "id": "utilidade_3_cta",
+      "inicioSeg": 8,
+      "duracaoSeg": 4,
+      "fundo": "claro",
+      "tomLuz": "primaria",
+      "modoLayout": "produto_full",
+      "intent": "cta",
+      "legendaTopo": {
+        "termo": "DÊ ESSE UPGRADE"
+      },
+      "tipo": "FechamentoCTA",
+      "dados": {
+        "frase": "LIMPA EM 1 SEGUNDO",
+        "subtexto": "GORDURA GRUDADA VIRA HISTÓRIA"
+      }
+    }
+  ]
+}

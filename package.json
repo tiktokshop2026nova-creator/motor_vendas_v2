@@ -1,0 +1,29 @@
+{
+  "name": "motor_vendas",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "npm run verificar",
+    "verificar": "node testes/verify.js",
+    "validar:schema": "npx tsx testes/schema.test.ts",
+    "validar:piloto": "npx tsx src/schema/validar-piloto.ts",
+    "validar:sync": "npx tsx testes/sync.test.ts",
+    "baseline:atualizar": "node testes/atualizar-baseline.js",
+    "baixar:sfx": "node scripts/baixar-sfx.mjs --banco"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@remotion/cli": "^4.0.549",
+    "@remotion/google-fonts": "4.0.549",
+    "@remotion/renderer": "^4.0.549",
+    "remotion": "^4.0.549",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
+  }
+}

@@ -1,0 +1,180 @@
+{
+  "fonte": "Freesound API v2 (Creative Commons 0)",
+  "sons": [
+    {
+      "arquivo": "01_impacto_grave.mp3",
+      "freesound_id": 879272,
+      "nome_original": "Low Thud",
+      "autor": "Qvantor",
+      "licenca": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "duracao_seg": 0.429,
+      "volume_padrao_remotion": 0.5,
+      "query_usada": "deep cinematic thud impact short"
+    },
+    {
+      "arquivo": "02_tensao_curta.mp3",
+      "freesound_id": 531729,
+      "nome_original": "Energy Riser 3",
+      "autor": "magnuswaker",
+      "licenca": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "duracao_seg": 1.091,
+      "volume_padrao_remotion": 0.35,
+      "query_usada": "tension riser"
+    },
+    {
+      "arquivo": "03_ar_corte_curto.mp3",
+      "freesound_id": 60013,
+      "nome_original": "Whoosh",
+      "autor": "qubodup",
+      "licenca": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "duracao_seg": 0.426,
+      "volume_padrao_remotion": 0.3,
+      "query_usada": "air whoosh"
+    },
+    {
+      "arquivo": "04_ar_virada_pesada.mp3",
+      "freesound_id": 432922,
+      "nome_original": "Transition whoosh sound.wav",
+      "autor": "SKsemi",
+      "licenca": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "duracao_seg": 0.28,
+      "volume_padrao_remotion": 0.35,
+      "query_usada": "whoosh transition"
+    },
+    {
+      "arquivo": "05_deslize_objeto.mp3",
+      "freesound_id": 648387,
+      "nome_original": "SlidePaperOnPaper.mp3",
+      "autor": "Korczu",
+      "licenca": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "duracao_seg": 0.303,
+      "volume_padrao_remotion": 0.3,
+      "query_usada": "paper slide"
+    },
+    {
+      "arquivo": "06_clique_micro.mp3",
+      "freesound_id": 270435,
+      "nome_original": "shutter click canon eos 5D mark ii or iii.wav",
+      "autor": "chrisvink",
+      "licenca": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "duracao_seg": 0.16,
+      "volume_padrao_remotion": 0.3,
+      "query_usada": "shutter click"
+    },
+    {
+      "arquivo": "07_clique_botao.mp3",
+      "freesound_id": 320181,
+      "nome_original": "hint.wav",
+      "autor": "dland",
+      "licenca": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "duracao_seg": 0.186,
+      "volume_padrao_remotion": 0.35,
+      "query_usada": "button click"
+    },
+    {
+      "arquivo": "08_tique_medidor.mp3",
+      "freesound_id": 54025,
+      "nome_original": "DJEMBE_TICK.wav",
+      "autor": "domingus",
+      "licenca": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "duracao_seg": 0.127,
+      "volume_padrao_remotion": 0.25,
+      "query_usada": "watch tick"
+    },
+    {
+      "arquivo": "09_trava_numero.mp3",
+      "freesound_id": 793444,
+      "nome_original": "Click?.mp3",
+      "autor": "golakersri23",
+      "licenca": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "duracao_seg": 0.12,
+      "volume_padrao_remotion": 0.4,
+      "query_usada": "mechanical switch lock snap dry"
+    },
+    {
+      "arquivo": "10_scanner_raiox.mp3",
+      "freesound_id": 742905,
+      "nome_original": "Woosh - Plastic perforated steak spatula 6",
+      "autor": "Sadiquecat",
+      "licenca": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "duracao_seg": 0.399,
+      "volume_padrao_remotion": 0.3,
+      "query_usada": "air sweep"
+    },
+    {
+      "arquivo": "11_carimbo_seco.mp3",
+      "freesound_id": 470710,
+      "nome_original": "traditional stamp.wav",
+      "autor": "I.fekry",
+      "licenca": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "duracao_seg": 0.45,
+      "volume_padrao_remotion": 0.45,
+      "query_usada": "stamp thud"
+    },
+    {
+      "arquivo": "12_risco_corte.mp3",
+      "freesound_id": 428338,
+      "nome_original": "Underlining Stroke on Paper",
+      "autor": "zembacraftworks",
+      "licenca": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "duracao_seg": 0.4,
+      "volume_padrao_remotion": 0.35,
+      "query_usada": "marker stroke"
+    },
+    {
+      "arquivo": "13_alerta_grave.mp3",
+      "freesound_id": 25637,
+      "nome_original": "Arrow Kick (Thwacking Pulse).wav",
+      "autor": "Walter_Odington",
+      "licenca": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "duracao_seg": 0.212,
+      "volume_padrao_remotion": 0.35,
+      "query_usada": "bass pulse"
+    },
+    {
+      "arquivo": "14_check_trava.mp3",
+      "freesound_id": 836452,
+      "nome_original": "Simple or Cute UI / UX / Interface Pause sound",
+      "autor": "Feraly_",
+      "licenca": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "duracao_seg": 0.218,
+      "volume_padrao_remotion": 0.35,
+      "query_usada": "ui confirm"
+    },
+    {
+      "arquivo": "15_alivio_suave.mp3",
+      "freesound_id": 62900,
+      "nome_original": "Bass swell fade.wav",
+      "autor": "SpeedY",
+      "licenca": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "duracao_seg": 0.276,
+      "volume_padrao_remotion": 0.3,
+      "query_usada": "swell"
+    },
+    {
+      "arquivo": "16_fechamento_cta.mp3",
+      "freesound_id": 336495,
+      "nome_original": "LowHit_01.wav",
+      "autor": "Faulkin",
+      "licenca": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "duracao_seg": 0.118,
+      "volume_padrao_remotion": 0.45,
+      "query_usada": "soft thud"
+    }
+  ],
+  "mapa_acoes": {
+    "gancho_impacto": "01_impacto_grave.mp3",
+    "corte_5050": "03_ar_corte_curto.mp3",
+    "piscar_olho": "06_clique_micro.mp3",
+    "pilula_ambar": "06_clique_micro.mp3",
+    "ponteiro_passo": "08_tique_medidor.mp3",
+    "ponteiro_trava": "09_trava_numero.mp3",
+    "objeto_desliza": "05_deslize_objeto.mp3",
+    "carimbo_diferente": "11_carimbo_seco.mp3",
+    "risco_texto": "12_risco_corte.mp3",
+    "raiox_scanner": "10_scanner_raiox.mp3",
+    "check_prova": "14_check_trava.mp3",
+    "botao_tara": "07_clique_botao.mp3",
+    "cta_final": "16_fechamento_cta.mp3"
+  }
+}

@@ -1,0 +1,234 @@
+{
+  "id": "piloto_01_9x16_mestre",
+  "titulo": "Piloto #01 — Balança Digital de Cozinha (9x16 Mestre)",
+  "motor": "dor_erro",
+  "corProduto": "#10B981",
+  "corLink": "#FF6A00",
+  "audioSrc": "pilotos/01_balanca_audio.mp3",
+  "duracaoSegundos": 37.994,
+  "cenas": [
+    {
+      "id": "beat_1_erro_silencioso",
+      "inicioSeg": 0,
+      "duracaoSeg": 2.28,
+      "fundo": "escuro",
+      "tomLuz": "alerta",
+      "modoLayout": "produto_full",
+      "takeArquivo": "pilotos/01_balanca/takes/01_gancho.mp4",
+      "takeInstrucao": "Você segurando a balança, mudo",
+      "legendaTopo": {
+        "prefixo": "UM",
+        "termo": "ERRO SILENCIOSO",
+        "sufixo": "NA SUA COZINHA"
+      },
+      "punchline": "NEM PERCEBE",
+      "tipo": "AlertaEditorial",
+      "sfxExtras": [
+        { "offsetSeg": 0.27, "sfx": "boom", "volume": 0.36 }
+      ],
+      "dados": {
+        "etiqueta": "ALERTA DIÁRIO",
+        "tituloPrincipal": "ERRO SILENCIOSO",
+        "seloPulsante": "NA SUA COZINHA",
+        "corDestaque": "alerta"
+      }
+    },
+    {
+      "id": "beat_2_metade_resultado",
+      "inicioSeg": 2.28,
+      "duracaoSeg": 4.34,
+      "fundo": "escuro",
+      "tomLuz": "alerta",
+      "modoLayout": "remotion_full",
+      "legendaTopo": {
+        "prefixo": "SEU",
+        "termo": "RESULTADO",
+        "sufixo": "CAI PELA METADE"
+      },
+      "punchline": "METADE PERDIDA",
+      "tipo": "BarraQuebrada",
+      "sfxExtras": [
+        { "offsetSeg": 0.67, "sfx": "boom", "volume": 0.38 }
+      ],
+      "dados": {
+        "numeroGigante": "-50%",
+        "etiquetaBarra": "SEU RESULTADO NA SEMANA",
+        "subtitulo": "Sabotado todo dia sem você nem perceber.",
+        "pontoQuebraFrac": 0.5
+      }
+    },
+    {
+      "id": "beat_3_colher_olhometro",
+      "inicioSeg": 6.62,
+      "duracaoSeg": 2.88,
+      "fundo": "claro",
+      "tomLuz": "alerta",
+      "modoLayout": "remotion_full",
+      "legendaTopo": {
+        "prefixo": "NO",
+        "termo": "OLHÔMETRO",
+        "sufixo": "NUNCA É IGUAL"
+      },
+      "punchline": "OLHO NÃO MEDE",
+      "tipo": "OsciladorNivel",
+      "dados": {
+        "rotuloCentro": "COLHER CHEIA NO PRATO",
+        "titulo": "NO OLHÔMETRO",
+        "subtitulo": "Parece igual, mas nunca tem o mesmo peso.",
+        "desvioLabel": "DESVIO NO OLHO:"
+      }
+    },
+    {
+      "id": "beat_4_curva_45",
+      "inicioSeg": 9.5,
+      "duracaoSeg": 3.46,
+      "fundo": "escuro",
+      "tomLuz": "alerta",
+      "modoLayout": "remotion_full",
+      "legendaTopo": {
+        "prefixo": "VARIAÇÃO",
+        "termo": "+45%",
+        "sufixo": "DO PESO REAL"
+      },
+      "punchline": "+45% DE DESVIO",
+      "tipo": "CurvaBezierImpacto",
+      "dados": {
+        "etiquetaEixo": "VARIAÇÃO DO PESO REAL",
+        "valorPico": "+45%",
+        "subtitulo": "De um dia pro outro",
+        "linhaReferencia": "PESO REAL"
+      }
+    },
+    {
+      "id": "beat_5_semana_nao_fecha",
+      "inicioSeg": 12.96,
+      "duracaoSeg": 4.26,
+      "fundo": "escuro",
+      "tomLuz": "alerta",
+      "modoLayout": "remotion_full",
+      "legendaTopo": {
+        "prefixo": "SUA SEMANA",
+        "termo": "NÃO FECHA",
+        "sufixo": "S→D"
+      },
+      "punchline": "CONTA NÃO FECHA",
+      "tipo": "GradeSemanalCarimbo",
+      "sfxExtras": [
+        { "offsetSeg": 3.23, "sfx": "boom", "volume": 0.4 }
+      ],
+      "dados": {
+        "titulo": "VOCÊ JURA QUE FEZ TUDO CERTO",
+        "dias": ["S", "T", "Q", "Q", "S", "S", "D"],
+        "seloCarimbo": "CONTA NÃO FECHA",
+        "carimboSegRel": 3.1
+      }
+    },
+    {
+      "id": "beat_6_virada_balanca",
+      "inicioSeg": 17.22,
+      "duracaoSeg": 2.24,
+      "fundo": "claro",
+      "tomLuz": "produto",
+      "modoLayout": "split_5050",
+      "takeArquivo": "pilotos/01_balanca/takes/02_entrada.mp4",
+      "takeInstrucao": "Balança entrando na bancada e ligando visor",
+      "legendaTopo": {
+        "prefixo": "A",
+        "termo": "VIRADA",
+        "sufixo": "NA BANCADA"
+      },
+      "punchline": "BALANÇA DIGITAL",
+      "tipo": "ViradaProduto",
+      "corSemantica": "dados",
+      "produtoCallout": "✓ DESIGN COMPACTO",
+      "dados": {
+        "kicker": "A VIRADA",
+        "tituloProduto": "BALANÇA DIGITAL",
+        "subtitulo": "Muda o jogo na hora."
+      }
+    },
+    {
+      "id": "beat_7_micro_beats",
+      "inicioSeg": 19.46,
+      "duracaoSeg": 8.27,
+      "fundo": "claro",
+      "tomLuz": "produto",
+      "modoLayout": "split_5050",
+      "takeArquivo": "pilotos/01_balanca/takes/03_prato_tara.mp4",
+      "takeInstrucao": "Colocando prato normal e apertando TARA",
+      "punchline": "1 TOQUE ZERA O PRATO",
+      "tipo": "MicroBeatsSequencia",
+      "corSemantica": "atencao",
+      "produtoCallout": "✓ FUNÇÃO TARA",
+      "sfxExtras": [
+        { "offsetSeg": 6.57, "sfx": "pop", "volume": 0.38 }
+      ],
+      "dados": {
+        "titulo": "ROTINA ZERO ATRITO",
+        "itens": [
+          {
+            "icone": "erro",
+            "texto": "POTINHOS",
+            "detalhe": "Nada de virar escravo de medida separada",
+            "inicioSegRel": 0
+          },
+          {
+            "icone": "erro",
+            "texto": "SUJAR 10 VASILHAS",
+            "detalhe": "Usa o seu próprio prato normal",
+            "inicioSegRel": 2.65
+          },
+          {
+            "icone": "solucao",
+            "texto": "1 TOQUE ZERA O PRATO",
+            "detalhe": "Função tara automática — serve normal",
+            "inicioSegRel": 6.4
+          }
+        ]
+      }
+    },
+    {
+      "id": "beat_8a_precisao_anel",
+      "inicioSeg": 27.73,
+      "duracaoSeg": 3.88,
+      "fundo": "escuro",
+      "tomLuz": "produto",
+      "modoLayout": "split_5050",
+      "takeArquivo": "pilotos/01_balanca/takes/04_precisao.mp4",
+      "takeInstrucao": "Servindo comida e visor subindo os gramas",
+      "legendaTopo": {
+        "prefixo": "DE CHUTE PRA",
+        "termo": "1G",
+        "sufixo": "DE PRECISÃO"
+      },
+      "punchline": "GRAMA POR GRAMA",
+      "tipo": "PrecisaoAnel",
+      "sfxExtras": [
+        { "offsetSeg": 0.73, "sfx": "pop", "volume": 0.36 }
+      ],
+      "dados": {
+        "valorCentro": "1g",
+        "etiqueta": "EM 3 SEG",
+        "subtitulo": "Do chute pra precisão exata, grama por grama."
+      }
+    },
+    {
+      "id": "beat_8b_cta_carrinho",
+      "inicioSeg": 31.61,
+      "duracaoSeg": 6.384,
+      "fundo": "claro",
+      "tomLuz": "primaria",
+      "modoLayout": "produto_full",
+      "takeArquivo": "pilotos/01_balanca/takes/05_fechamento.mp4",
+      "takeInstrucao": "Take limpo da balança finalizada na bancada",
+      "legendaTopo": {
+        "termo": "DÊ ESSE UPGRADE"
+      },
+      "tipo": "FechamentoCTA",
+      "dados": {
+        "subtexto": "CHEGA DE SE PERDER NA ROTINA",
+        "frase": "DÊ ESSE UPGRADE"
+      }
+    }
+  ]
+}

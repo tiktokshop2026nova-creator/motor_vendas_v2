@@ -1,0 +1,798 @@
+{
+  "voice": "pt-BR-AntonioNeural",
+  "rate": "+18%",
+  "rawDurationSec": 43.848,
+  "durationSec": 37.488,
+  "cutsSec": [
+    [
+      0.0,
+      0.14
+    ],
+    [
+      4.52,
+      4.69
+    ],
+    [
+      6.94,
+      7.58
+    ],
+    [
+      10.46,
+      11.09
+    ],
+    [
+      14.56,
+      15.22
+    ],
+    [
+      16.67,
+      16.77
+    ],
+    [
+      18.37,
+      18.49
+    ],
+    [
+      19.7,
+      20.36
+    ],
+    [
+      22.59,
+      23.25
+    ],
+    [
+      27.35,
+      28.0
+    ],
+    [
+      32.17,
+      32.82
+    ],
+    [
+      36.7,
+      37.34
+    ],
+    [
+      43.14,
+      43.848
+    ]
+  ],
+  "wordCount": 147,
+  "words": [
+    {
+      "text": "Tem",
+      "start": 0.0,
+      "end": 0.111
+    },
+    {
+      "text": "um",
+      "start": 0.122,
+      "end": 0.238
+    },
+    {
+      "text": "erro",
+      "start": 0.249,
+      "end": 0.44
+    },
+    {
+      "text": "silencioso",
+      "start": 0.45,
+      "end": 1.096
+    },
+    {
+      "text": "na",
+      "start": 1.107,
+      "end": 1.202
+    },
+    {
+      "text": "sua",
+      "start": 1.213,
+      "end": 1.382
+    },
+    {
+      "text": "cozinha",
+      "start": 1.393,
+      "end": 1.764
+    },
+    {
+      "text": "que",
+      "start": 1.774,
+      "end": 1.88
+    },
+    {
+      "text": "pode",
+      "start": 1.891,
+      "end": 2.092
+    },
+    {
+      "text": "estar",
+      "start": 2.103,
+      "end": 2.293
+    },
+    {
+      "text": "sabotando",
+      "start": 2.304,
+      "end": 2.791
+    },
+    {
+      "text": "quase",
+      "start": 2.802,
+      "end": 3.099
+    },
+    {
+      "text": "metade",
+      "start": 3.109,
+      "end": 3.512
+    },
+    {
+      "text": "do",
+      "start": 3.522,
+      "end": 3.596
+    },
+    {
+      "text": "seu",
+      "start": 3.607,
+      "end": 3.745
+    },
+    {
+      "text": "resultado",
+      "start": 3.755,
+      "end": 4.285
+    },
+    {
+      "text": "e",
+      "start": 4.401,
+      "end": 4.475
+    },
+    {
+      "text": "você",
+      "start": 4.486,
+      "end": 4.719
+    },
+    {
+      "text": "faz",
+      "start": 4.729,
+      "end": 4.867
+    },
+    {
+      "text": "isso",
+      "start": 4.878,
+      "end": 5.164
+    },
+    {
+      "text": "todo",
+      "start": 5.174,
+      "end": 5.439
+    },
+    {
+      "text": "dia",
+      "start": 5.45,
+      "end": 5.63
+    },
+    {
+      "text": "sem",
+      "start": 5.64,
+      "end": 5.873
+    },
+    {
+      "text": "nem",
+      "start": 5.884,
+      "end": 6.085
+    },
+    {
+      "text": "perceber",
+      "start": 6.096,
+      "end": 6.53
+    },
+    {
+      "text": "Sabe",
+      "start": 6.63,
+      "end": 6.878
+    },
+    {
+      "text": "aquela",
+      "start": 6.889,
+      "end": 7.122
+    },
+    {
+      "text": "colher",
+      "start": 7.133,
+      "end": 7.429
+    },
+    {
+      "text": "cheia",
+      "start": 7.44,
+      "end": 7.758
+    },
+    {
+      "text": "que",
+      "start": 7.768,
+      "end": 7.842
+    },
+    {
+      "text": "você",
+      "start": 7.853,
+      "end": 8.033
+    },
+    {
+      "text": "coloca",
+      "start": 8.044,
+      "end": 8.425
+    },
+    {
+      "text": "no",
+      "start": 8.436,
+      "end": 8.552
+    },
+    {
+      "text": "prato",
+      "start": 8.563,
+      "end": 8.88
+    },
+    {
+      "text": "no",
+      "start": 8.891,
+      "end": 8.944
+    },
+    {
+      "text": "olhômetro",
+      "start": 8.955,
+      "end": 9.421
+    },
+    {
+      "text": "De",
+      "start": 9.522,
+      "end": 9.691
+    },
+    {
+      "text": "um",
+      "start": 9.702,
+      "end": 9.808
+    },
+    {
+      "text": "dia",
+      "start": 9.818,
+      "end": 9.998
+    },
+    {
+      "text": "pro",
+      "start": 10.009,
+      "end": 10.136
+    },
+    {
+      "text": "outro",
+      "start": 10.147,
+      "end": 10.464
+    },
+    {
+      "text": "ela",
+      "start": 10.56,
+      "end": 10.708
+    },
+    {
+      "text": "varia",
+      "start": 10.719,
+      "end": 10.994
+    },
+    {
+      "text": "até",
+      "start": 11.005,
+      "end": 11.153
+    },
+    {
+      "text": "quarenta",
+      "start": 11.164,
+      "end": 11.492
+    },
+    {
+      "text": "e",
+      "start": 11.503,
+      "end": 11.534
+    },
+    {
+      "text": "cinco",
+      "start": 11.545,
+      "end": 11.789
+    },
+    {
+      "text": "por",
+      "start": 11.799,
+      "end": 11.926
+    },
+    {
+      "text": "cento",
+      "start": 11.937,
+      "end": 12.223
+    },
+    {
+      "text": "do",
+      "start": 12.234,
+      "end": 12.329
+    },
+    {
+      "text": "peso",
+      "start": 12.339,
+      "end": 12.583
+    },
+    {
+      "text": "real.",
+      "start": 12.594,
+      "end": 12.911
+    },
+    {
+      "text": "Aí",
+      "start": 12.982,
+      "end": 13.247
+    },
+    {
+      "text": "chega",
+      "start": 13.258,
+      "end": 13.502
+    },
+    {
+      "text": "no",
+      "start": 13.512,
+      "end": 13.607
+    },
+    {
+      "text": "fim",
+      "start": 13.618,
+      "end": 13.788
+    },
+    {
+      "text": "da",
+      "start": 13.798,
+      "end": 13.893
+    },
+    {
+      "text": "semana",
+      "start": 13.904,
+      "end": 14.296
+    },
+    {
+      "text": "você",
+      "start": 14.471,
+      "end": 14.704
+    },
+    {
+      "text": "jura",
+      "start": 14.715,
+      "end": 15.001
+    },
+    {
+      "text": "que",
+      "start": 15.012,
+      "end": 15.086
+    },
+    {
+      "text": "fez",
+      "start": 15.096,
+      "end": 15.319
+    },
+    {
+      "text": "tudo",
+      "start": 15.329,
+      "end": 15.552
+    },
+    {
+      "text": "certo",
+      "start": 15.563,
+      "end": 15.933
+    },
+    {
+      "text": "mas",
+      "start": 16.078,
+      "end": 16.173
+    },
+    {
+      "text": "a",
+      "start": 16.184,
+      "end": 16.311
+    },
+    {
+      "text": "conta",
+      "start": 16.322,
+      "end": 16.608
+    },
+    {
+      "text": "não",
+      "start": 16.618,
+      "end": 16.777
+    },
+    {
+      "text": "fecha",
+      "start": 16.788,
+      "end": 17.169
+    },
+    {
+      "text": "É",
+      "start": 17.24,
+      "end": 17.357
+    },
+    {
+      "text": "aí",
+      "start": 17.367,
+      "end": 17.611
+    },
+    {
+      "text": "que",
+      "start": 17.622,
+      "end": 17.717
+    },
+    {
+      "text": "uma",
+      "start": 17.727,
+      "end": 17.865
+    },
+    {
+      "text": "balança",
+      "start": 17.876,
+      "end": 18.31
+    },
+    {
+      "text": "digital",
+      "start": 18.321,
+      "end": 18.691
+    },
+    {
+      "text": "muda",
+      "start": 18.702,
+      "end": 19.009
+    },
+    {
+      "text": "o",
+      "start": 19.02,
+      "end": 19.052
+    },
+    {
+      "text": "jogo",
+      "start": 19.062,
+      "end": 19.412
+    },
+    {
+      "text": "E",
+      "start": 19.483,
+      "end": 19.599
+    },
+    {
+      "text": "calma",
+      "start": 19.61,
+      "end": 19.917
+    },
+    {
+      "text": "ninguém",
+      "start": 20.139,
+      "end": 20.478
+    },
+    {
+      "text": "tá",
+      "start": 20.489,
+      "end": 20.574
+    },
+    {
+      "text": "falando",
+      "start": 20.584,
+      "end": 20.955
+    },
+    {
+      "text": "de",
+      "start": 20.966,
+      "end": 21.029
+    },
+    {
+      "text": "virar",
+      "start": 21.04,
+      "end": 21.22
+    },
+    {
+      "text": "escravo",
+      "start": 21.231,
+      "end": 21.601
+    },
+    {
+      "text": "de",
+      "start": 21.612,
+      "end": 21.707
+    },
+    {
+      "text": "potinho",
+      "start": 21.718,
+      "end": 22.099
+    },
+    {
+      "text": "nem",
+      "start": 22.11,
+      "end": 22.322
+    },
+    {
+      "text": "sujar",
+      "start": 22.332,
+      "end": 22.671
+    },
+    {
+      "text": "dez",
+      "start": 22.682,
+      "end": 22.926
+    },
+    {
+      "text": "vasilhas",
+      "start": 22.936,
+      "end": 23.508
+    },
+    {
+      "text": "Você",
+      "start": 23.589,
+      "end": 23.843
+    },
+    {
+      "text": "bota",
+      "start": 23.854,
+      "end": 24.119
+    },
+    {
+      "text": "o",
+      "start": 24.129,
+      "end": 24.15
+    },
+    {
+      "text": "seu",
+      "start": 24.161,
+      "end": 24.309
+    },
+    {
+      "text": "próprio",
+      "start": 24.32,
+      "end": 24.638
+    },
+    {
+      "text": "prato",
+      "start": 24.648,
+      "end": 24.945
+    },
+    {
+      "text": "em",
+      "start": 24.956,
+      "end": 25.03
+    },
+    {
+      "text": "cima",
+      "start": 25.04,
+      "end": 25.305
+    },
+    {
+      "text": "dela",
+      "start": 25.316,
+      "end": 25.612
+    },
+    {
+      "text": "zera",
+      "start": 25.856,
+      "end": 26.004
+    },
+    {
+      "text": "o",
+      "start": 26.015,
+      "end": 26.057
+    },
+    {
+      "text": "peso",
+      "start": 26.068,
+      "end": 26.364
+    },
+    {
+      "text": "com",
+      "start": 26.375,
+      "end": 26.492
+    },
+    {
+      "text": "um",
+      "start": 26.502,
+      "end": 26.576
+    },
+    {
+      "text": "toque",
+      "start": 26.587,
+      "end": 26.873
+    },
+    {
+      "text": "e",
+      "start": 26.884,
+      "end": 26.915
+    },
+    {
+      "text": "serve",
+      "start": 26.926,
+      "end": 27.265
+    },
+    {
+      "text": "normal",
+      "start": 27.276,
+      "end": 27.667
+    },
+    {
+      "text": "Em",
+      "start": 27.748,
+      "end": 27.918
+    },
+    {
+      "text": "três",
+      "start": 27.928,
+      "end": 28.14
+    },
+    {
+      "text": "segundos",
+      "start": 28.151,
+      "end": 28.628
+    },
+    {
+      "text": "você",
+      "start": 28.808,
+      "end": 29.051
+    },
+    {
+      "text": "sai",
+      "start": 29.062,
+      "end": 29.231
+    },
+    {
+      "text": "do",
+      "start": 29.242,
+      "end": 29.316
+    },
+    {
+      "text": "chute",
+      "start": 29.327,
+      "end": 29.655
+    },
+    {
+      "text": "pra",
+      "start": 29.666,
+      "end": 29.772
+    },
+    {
+      "text": "precisão",
+      "start": 29.782,
+      "end": 30.185
+    },
+    {
+      "text": "exata",
+      "start": 30.195,
+      "end": 30.587
+    },
+    {
+      "text": "grama",
+      "start": 30.757,
+      "end": 31.053
+    },
+    {
+      "text": "por",
+      "start": 31.064,
+      "end": 31.212
+    },
+    {
+      "text": "grama",
+      "start": 31.223,
+      "end": 31.541
+    },
+    {
+      "text": "Então",
+      "start": 31.632,
+      "end": 32.045
+    },
+    {
+      "text": "se",
+      "start": 32.278,
+      "end": 32.373
+    },
+    {
+      "text": "você",
+      "start": 32.384,
+      "end": 32.596
+    },
+    {
+      "text": "tá",
+      "start": 32.606,
+      "end": 32.702
+    },
+    {
+      "text": "cansado",
+      "start": 32.712,
+      "end": 33.189
+    },
+    {
+      "text": "de",
+      "start": 33.199,
+      "end": 33.284
+    },
+    {
+      "text": "se",
+      "start": 33.295,
+      "end": 33.401
+    },
+    {
+      "text": "perder",
+      "start": 33.411,
+      "end": 33.729
+    },
+    {
+      "text": "na",
+      "start": 33.74,
+      "end": 33.814
+    },
+    {
+      "text": "rotina",
+      "start": 33.824,
+      "end": 34.195
+    },
+    {
+      "text": "e",
+      "start": 34.206,
+      "end": 34.248
+    },
+    {
+      "text": "quer",
+      "start": 34.259,
+      "end": 34.439
+    },
+    {
+      "text": "dar",
+      "start": 34.449,
+      "end": 34.587
+    },
+    {
+      "text": "esse",
+      "start": 34.598,
+      "end": 34.725
+    },
+    {
+      "text": "upgrade",
+      "start": 34.736,
+      "end": 35.18
+    },
+    {
+      "text": "tô",
+      "start": 35.371,
+      "end": 35.456
+    },
+    {
+      "text": "deixando",
+      "start": 35.466,
+      "end": 35.837
+    },
+    {
+      "text": "o",
+      "start": 35.848,
+      "end": 35.869
+    },
+    {
+      "text": "link",
+      "start": 35.88,
+      "end": 36.155
+    },
+    {
+      "text": "dela",
+      "start": 36.166,
+      "end": 36.335
+    },
+    {
+      "text": "aqui",
+      "start": 36.346,
+      "end": 36.505
+    },
+    {
+      "text": "no",
+      "start": 36.515,
+      "end": 36.589
+    },
+    {
+      "text": "carrinho",
+      "start": 36.6,
+      "end": 36.949
+    },
+    {
+      "text": "laranja",
+      "start": 36.96,
+      "end": 37.394
+    }
+  ]
+}
