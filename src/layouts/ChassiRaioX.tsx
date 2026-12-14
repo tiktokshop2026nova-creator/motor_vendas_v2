@@ -338,12 +338,15 @@ export interface CenaCtaFechamentoConfig {
   readonly inicio: number;
   readonly fim: number;
   readonly palco: 'cta_escuro';
+  readonly variante?: 'completo' | 'fechamento_conteudo' | 'cta_puro';
   readonly titulo: string;
   readonly tituloDestaque?: string;
   readonly subtitulo?: string;
   readonly objetoSrc?: string;
-  readonly textoBotao: string;
+  readonly seloBloqueioOlho?: boolean;
+  readonly textoBotao?: string;
   readonly seta?: string;
+  readonly exibirSeta?: boolean;
 }
 
 export type CenaConfig =
@@ -382,6 +385,8 @@ export interface ProdutoVideoConfig {
   readonly id: string;
   readonly nomeProduto: string;
   readonly palcoTema?: PalcoTema;
+  readonly audio?: string;
+  readonly audioVolume?: number;
   readonly duracaoTotalFrames: number;
   readonly fps?: number;
   readonly picosTremor: readonly number[];
@@ -3547,7 +3552,318 @@ const RenderizadorCenaCtaFechamento: React.FC<{
   const {largura, splitY} = CHASSI_DIMENSOES;
   const tema = palcos.cta_escuro;
   const presets = MOVIMENTOS_V6_PRESETS;
+  const variante = cena.variante ?? 'completo';
   const chegada = calcularChegadaVertical(frame, cena.inicio, presets.chegadaVerticalPilula);
+
+  if (variante === 'fechamento_conteudo') {
+    const localA = Math.max(0, frame - cena.inicio);
+    const entradaOp = interpolate(localA, [0, 5], [0, 1], CHASSI_CLAMP);
+    const xInicio = 12;
+    const xT = interpolate(localA, [xInicio, xInicio + 6], [0, 1], {
+      ...CHASSI_CLAMP,
+      easing: Easing.out(Easing.back(1.4)),
+    });
+    const xEscala = interpolate(xT, [0, 1], [1.75, 1], CHASSI_CLAMP);
+    const xOp = interpolate(localA, [xInicio, xInicio + 3], [0, 1], CHASSI_CLAMP);
+    const xGlowPulso = 0.8 + 0.2 * Math.sin(localA * 0.32);
+
+    return (
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width: largura,
+          height: splitY,
+          paddingTop: 185,
+          paddingBottom: 110,
+          boxSizing: 'border-box',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 30,
+          opacity: entradaOp,
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 12,
+            fontFamily: CHASSI_FONT_ANTON,
+            lineHeight: 0.98,
+            textAlign: 'center',
+            textTransform: 'uppercase',
+          }}
+        >
+          <div style={{fontSize: 88, color: tema.textoPrincipalCor}}>
+            <TextoContornado texto={cena.titulo} fontSize={88} />
+          </div>
+          {cena.tituloDestaque ? (
+            <div style={{fontSize: 88}}>
+              <CaixaVermelhaDestaque
+                texto={cena.tituloDestaque}
+                fontSize={88}
+                palcos={palcos}
+                padding="6px 30px 10px"
+              />
+            </div>
+          ) : null}
+        </div>
+
+        {cena.objetoSrc ? (
+          <CaixaCentralPngChassi
+            src={cena.objetoSrc}
+            largura={340}
+            altura={260}
+            imgStyle={{
+              filter: 'drop-shadow(0 18px 28px rgba(0, 0, 0, 0.65))',
+            }}
+          >
+            {cena.seloBloqueioOlho ? (
+              <svg
+                width={260}
+                height={260}
+                viewBox="0 0 260 260"
+                style={{
+                  position: 'absolute',
+                  left: '50%',
+                  top: '50%',
+                  transform: `translate(-50%, -50%) scale(${xEscala})`,
+                  opacity: xOp,
+                  pointerEvents: 'none',
+                  filter: `drop-shadow(0 0 ${Math.round(18 * xGlowPulso)}px rgba(255, 46, 46, 0.95))`,
+                }}
+              >
+                <circle
+                  cx={130}
+                  cy={130}
+                  r={104}
+                  fill="rgba(239, 68, 68, 0.14)"
+                  stroke="#FF2E2E"
+                  strokeWidth={11}
+                />
+                <circle
+                  cx={130}
+                  cy={130}
+                  r={104}
+                  fill="none"
+                  stroke="#FCA5A5"
+                  strokeWidth={2.5}
+                  opacity={0.75}
+                />
+                <line
+                  x1={68}
+                  y1={68}
+                  x2={192}
+                  y2={192}
+                  stroke="#FF2E2E"
+                  strokeWidth={24}
+                  strokeLinecap="round"
+                />
+                <line
+                  x1={192}
+                  y1={68}
+                  x2={68}
+                  y2={192}
+                  stroke="#FF2E2E"
+                  strokeWidth={24}
+                  strokeLinecap="round"
+                />
+                <line
+                  x1={68}
+                  y1={68}
+                  x2={192}
+                  y2={192}
+                  stroke="#FFE4E6"
+                  strokeWidth={7}
+                  strokeLinecap="round"
+                />
+                <line
+                  x1={192}
+                  y1={68}
+                  x2={68}
+                  y2={192}
+                  stroke="#FFE4E6"
+                  strokeWidth={7}
+                  strokeLinecap="round"
+                />
+              </svg>
+            ) : null}
+          </CaixaCentralPngChassi>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (variante === 'cta_puro') {
+    const localB = Math.max(0, frame - cena.inicio);
+    const popEntrada = interpolate(localB, [0, 4], [1.04, 1], {
+      ...CHASSI_CLAMP,
+      easing: Easing.out(Easing.cubic),
+    });
+    const pulso = 1 + 0.065 * (0.5 - 0.5 * Math.cos(localB * 0.34));
+    const blink = 0.5 - 0.5 * Math.cos(localB * 0.44);
+    const radarT = (localB % 20) / 20;
+    const radarScale = 1 + radarT * 0.18;
+    const radarOp = (1 - radarT) * 0.85;
+    const radar2T = ((localB + 10) % 20) / 20;
+    const radar2Scale = 1 + radar2T * 0.14;
+    const radar2Op = (1 - radar2T) * 0.55;
+    const sheenPct = ((localB % 28) / 28) * 180 - 40;
+    const glowIntense = (0.58 + blink * 0.42).toFixed(2);
+    const glowWide = (0.35 + blink * 0.45).toFixed(2);
+
+    return (
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width: largura,
+          height: splitY,
+          paddingTop: 180,
+          paddingBottom: 140,
+          boxSizing: 'border-box',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 40,
+          transform: `scale(${popEntrada})`,
+          transformOrigin: '50% 50%',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 8,
+            fontFamily: CHASSI_FONT_ANTON,
+            lineHeight: 0.96,
+            textAlign: 'center',
+            textTransform: 'uppercase',
+          }}
+        >
+          <div style={{fontSize: 92, color: tema.textoPrincipalCor}}>
+            <TextoContornado texto={cena.titulo} fontSize={92} />
+          </div>
+          {cena.tituloDestaque ? (
+            <div
+              style={{
+                fontSize: 98,
+                filter: 'drop-shadow(0 0 22px rgba(255, 107, 0, 0.72))',
+              }}
+            >
+              <TextoContornado
+                texto={cena.tituloDestaque}
+                fontSize={98}
+                gradiente="linear-gradient(180deg, #FFF7ED 0%, #FFB347 55%, #FF6B00 100%)"
+              />
+            </div>
+          ) : null}
+        </div>
+
+        {/* Botão grande CARRINHO LARANJA com pulso e brilho piscando */}
+        <div
+          style={{
+            position: 'relative',
+            width: 720,
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <div
+            style={{
+              position: 'absolute',
+              inset: -12,
+              borderRadius: 28,
+              border: '3px solid #FF6B00',
+              transform: `scale(${radarScale})`,
+              opacity: radarOp,
+              pointerEvents: 'none',
+            }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              inset: -7,
+              borderRadius: 25,
+              border: '2.5px solid #FF9E2C',
+              transform: `scale(${radar2Scale})`,
+              opacity: radar2Op,
+              pointerEvents: 'none',
+            }}
+          />
+          <div
+            style={{
+              position: 'relative',
+              width: 720,
+              boxSizing: 'border-box',
+              padding: '24px 44px',
+              borderRadius: 20,
+              background:
+                'linear-gradient(180deg, #FF9E2C 0%, #FF6B00 50%, #D94E00 100%)',
+              border: `2.5px solid rgba(255, 247, 237, ${(0.72 + blink * 0.28).toFixed(2)})`,
+              boxShadow: `0 8px 0 #9A3412, 0 22px 44px rgba(0, 0, 0, 0.65), 0 0 ${Math.round(38 + blink * 34)}px rgba(255, 107, 0, ${glowIntense}), 0 0 ${Math.round(72 + blink * 40)}px rgba(255, 158, 44, ${glowWide}), inset 0 2px 0 rgba(255, 255, 255, ${(0.45 + blink * 0.35).toFixed(2)})`,
+              color: '#FFFFFF',
+              fontFamily: CHASSI_FONT_ANTON,
+              fontSize: 52,
+              letterSpacing: 2.2,
+              textTransform: 'uppercase',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 18,
+              transform: `scale(${pulso})`,
+              transformOrigin: '50% 50%',
+              filter: `brightness(${(1 + blink * 0.2).toFixed(3)})`,
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                position: 'absolute',
+                left: `${sheenPct}%`,
+                top: '-25%',
+                width: 110,
+                height: '150%',
+                transform: 'skewX(-22deg)',
+                background:
+                  'linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.42) 50%, rgba(255,255,255,0) 100%)',
+                pointerEvents: 'none',
+              }}
+            />
+            <svg
+              width={44}
+              height={44}
+              viewBox="0 0 24 24"
+              fill="none"
+              style={{flexShrink: 0, filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.35))'}}
+            >
+              <path
+                d="M3 4H5.5L7.6 14.2C7.8 15.1 8.6 15.8 9.6 15.8H17.6C18.5 15.8 19.3 15.2 19.6 14.3L21 8H6.5"
+                stroke="#FFFFFF"
+                strokeWidth={2.4}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <circle cx={9.5} cy={19.5} r={1.7} fill="#FFFFFF" />
+              <circle cx={17.5} cy={19.5} r={1.7} fill="#FFFFFF" />
+            </svg>
+            <span style={{textShadow: '0 3px 0 #9A3412, 0 6px 14px rgba(0,0,0,0.4)'}}>
+              {cena.textoBotao ?? 'CARRINHO LARANJA'}
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const local = Math.max(0, frame - (cena.inicio + 8));
   const pulso = frame >= cena.inicio + 8 ? 1 + 0.06 * (0.5 - 0.5 * Math.cos(local * 0.26)) : 1;
   const radarT = (local % 24) / 24;
@@ -3749,7 +4065,7 @@ const RenderizadorCenaCtaFechamento: React.FC<{
             <circle cx={17.5} cy={19.5} r={1.6} fill="#FFFFFF" />
           </svg>
           <span style={{textShadow: '0 3px 0 #9A3412, 0 6px 12px rgba(0,0,0,0.35)'}}>
-            {cena.textoBotao}
+            {cena.textoBotao ?? 'CARRINHO LARANJA'}
           </span>
         </div>
       </div>
@@ -3981,12 +4297,22 @@ const CortinaRaioXOverlay: React.FC<{
   const local = frame - config.inicio;
   const etiquetasVisiveis = config.etiquetas;
 
-  // Assinatura visual de Raio-X: grade técnica discreta + feixe luminoso descendo acompanhando a barra
+  // Assinatura visual de Raio-X: grade técnica discreta + feixe luminoso varrendo na direção correta
   const duracaoSubida = config.duracaoSubida ?? 10;
   const barraDesceParaBase = config.barraYFinal !== undefined;
+  const barraEstacionaNoTopo =
+    barraDesceParaBase && config.barraYFinal! < splitY;
   const duracaoDescidaBarra = config.duracaoDescidaBarra ?? 22;
-  const scanInicio = barraDesceParaBase ? 5 : Math.max(6, duracaoSubida - 2);
-  const scanFim = barraDesceParaBase ? duracaoDescidaBarra : scanInicio + 20;
+  const scanInicio = barraEstacionaNoTopo
+    ? Math.max(duracaoSubida, duracaoDescidaBarra - 2)
+    : barraDesceParaBase
+      ? 5
+      : Math.max(6, duracaoSubida - 2);
+  const scanFim = barraEstacionaNoTopo
+    ? scanInicio + 24
+    : barraDesceParaBase
+      ? duracaoDescidaBarra
+      : scanInicio + 20;
   const scanFadeFim = barraDesceParaBase ? scanFim + 3 : scanFim + 1;
   const gradeOp =
     local >= 0 && local <= scanFadeFim
@@ -4002,14 +4328,21 @@ const CortinaRaioXOverlay: React.FC<{
           CHASSI_CLAMP,
         )
       : 0;
-  const feixeY = barraDesceParaBase
+  const feixeY = barraEstacionaNoTopo
     ? interpolate(
         local,
         [scanInicio, scanFim],
-        [0, config.barraYFinal! - 28],
+        [config.barraYFinal!, altura],
         {...CHASSI_CLAMP, easing: Easing.out(Easing.cubic)},
       )
-    : interpolate(local, [scanInicio, scanFim], [56, altura], CHASSI_CLAMP);
+    : barraDesceParaBase
+      ? interpolate(
+          local,
+          [scanInicio, scanFim],
+          [0, config.barraYFinal! - 28],
+          {...CHASSI_CLAMP, easing: Easing.out(Easing.cubic)},
+        )
+      : interpolate(local, [scanInicio, scanFim], [56, altura], CHASSI_CLAMP);
 
   // Zona segura TikTok estrita para chips técnicos (afastada dos ícones à direita e legenda inferior)
   const CHIP_SAFE_X_MIN = 52;
@@ -4265,21 +4598,23 @@ const CtaSetaOverlay: React.FC<{
   if (!cena || frame < cena.inicio || frame >= cena.fim) return null;
 
   const {largura, altura} = CHASSI_DIMENSOES;
-  const inicioDesenho = cena.inicio + 10;
+  const isCtaPuro = cena.variante === 'cta_puro';
+  const inicioDesenho = cena.inicio + (isCtaPuro ? 4 : 10);
+  const duracaoDesenho = isCtaPuro ? 14 : 18;
   const local = frame - inicioDesenho;
   if (local < 0) return null;
 
-  // Curva Bézier quadrática saindo abaixo do bloco #FF6A00 (700px) e cruzando a 50/50
-  // direto para x=150, y=1500 (carrinho laranja no canto inferior esquerdo).
-  const p0 = {x: 360, y: 706};
-  const p1 = {x: 205, y: 1100};
-  const p2 = {x: 150, y: 1500};
+  // Curva Bézier quadrática saindo abaixo do botão laranja e cruzando a 50/50
+  // até bater exatamente em cima do ícone "Loja / Carrinho Laranja" do TikTok: (96, 1635).
+  const p0 = isCtaPuro ? {x: 340, y: 708} : {x: 360, y: 706};
+  const p1 = isCtaPuro ? {x: 165, y: 1170} : {x: 205, y: 1100};
+  const p2 = isCtaPuro ? {x: 96, y: 1635} : {x: 150, y: 1500};
 
-  const tDesenho = interpolate(local, [0, 18], [0, 1], {
+  const tDesenho = interpolate(local, [0, duracaoDesenho], [0, 1], {
     ...CHASSI_CLAMP,
     easing: Easing.out(Easing.cubic),
   });
-  const opGeral = interpolate(local, [0, 4], [0, 1], CHASSI_CLAMP);
+  const opGeral = interpolate(local, [0, 3], [0, 1], CHASSI_CLAMP);
 
   const pontoBezier = (t: number) => {
     const u = 1 - t;
@@ -4291,19 +4626,27 @@ const CtaSetaOverlay: React.FC<{
     return {x, y, angleDeg};
   };
 
-  // Encurtar levemente a ponta da trilha para a ponta da seta cravar exato em (150, 1500)
+  // Encurtar levemente a ponta da trilha para a ponta da seta cravar exato em p2
   const ponta = pontoBezier(tDesenho);
-  const tTrilha = Math.max(0, tDesenho - 0.032);
+  const tTrilha = Math.max(0, tDesenho - 0.03);
   const chegou = tDesenho >= 0.98;
-  const pulsoAlvoT = chegou ? ((local - 18) % 24) / 24 : 0;
-  const pulsoAlvoScale = 1 + pulsoAlvoT * 0.75;
-  const pulsoAlvoOp = chegou ? (1 - pulsoAlvoT) * 0.85 : 0;
+  const pulsoAlvoT = chegou ? ((local - duracaoDesenho) % 22) / 22 : 0;
+  const pulsoAlvoScale = 1 + pulsoAlvoT * 0.9;
+  const pulsoAlvoOp = chegou ? (1 - pulsoAlvoT) * 0.95 : 0;
+  const pulsoAlvo2T = chegou ? ((local - duracaoDesenho + 11) % 22) / 22 : 0;
+  const pulsoAlvo2Scale = 1 + pulsoAlvo2T * 0.75;
+  const pulsoAlvo2Op = chegou ? (1 - pulsoAlvo2T) * 0.72 : 0;
 
   // Pacote de luz correndo pela trilha após a chegada
-  const pacoteT = chegou ? ((local - 18) % 26) / 26 : -1;
+  const pacoteT = chegou ? ((local - duracaoDesenho) % 22) / 22 : -1;
   const pacotePt = pacoteT >= 0 ? pontoBezier(pacoteT * 0.94) : null;
 
   const pathD = `M ${p0.x} ${p0.y} Q ${p1.x} ${p1.y} ${p2.x} ${p2.y}`;
+  const corExterna = isCtaPuro ? '#FF6B00' : '#FF6A00';
+  const corNucleo = '#FF9E2C';
+  const neonShadowCss = isCtaPuro
+    ? 'drop-shadow(0 0 14px rgba(255, 107, 0, 0.95))'
+    : 'url(#cta-seta-glow)';
 
   return (
     <svg
@@ -4324,25 +4667,36 @@ const CtaSetaOverlay: React.FC<{
         </filter>
       </defs>
 
-      {/* Halo limpo centrado no ponto final x=150, y=1500 */}
+      {/* Halo luminoso e anel de impacto centrados exatamente no ponto final p2 */}
       {chegou ? (
-        <g>
+        <g style={isCtaPuro ? {filter: neonShadowCss} : undefined}>
           <circle
             cx={p2.x}
             cy={p2.y}
-            r={30 * pulsoAlvoScale}
+            r={34 * pulsoAlvoScale}
             fill="none"
-            stroke="#FF6A00"
-            strokeWidth={3.5}
+            stroke={corExterna}
+            strokeWidth={4.5}
             opacity={pulsoAlvoOp}
           />
+          {isCtaPuro ? (
+            <circle
+              cx={p2.x}
+              cy={p2.y}
+              r={28 * pulsoAlvo2Scale}
+              fill="none"
+              stroke={corNucleo}
+              strokeWidth={3}
+              opacity={pulsoAlvo2Op}
+            />
+          ) : null}
           <circle
             cx={p2.x}
             cy={p2.y}
-            r={16}
-            fill="rgba(255, 106, 0, 0.22)"
-            stroke="#FF8533"
-            strokeWidth={2.5}
+            r={isCtaPuro ? 20 : 16}
+            fill={isCtaPuro ? 'rgba(255, 107, 0, 0.34)' : 'rgba(255, 106, 0, 0.22)'}
+            stroke={isCtaPuro ? corNucleo : '#FF8533'}
+            strokeWidth={isCtaPuro ? 3.5 : 2.5}
           />
         </g>
       ) : null}
@@ -4351,52 +4705,71 @@ const CtaSetaOverlay: React.FC<{
       <path
         d={pathD}
         fill="none"
-        stroke="rgba(10, 15, 26, 0.62)"
-        strokeWidth={20}
+        stroke="rgba(10, 15, 26, 0.65)"
+        strokeWidth={isCtaPuro ? 22 : 20}
         strokeLinecap="round"
         pathLength={1000}
         strokeDasharray="1000"
         strokeDashoffset={1000 * (1 - tTrilha)}
       />
 
-      {/* Seta laranja grossa (14px) #FF6A00 */}
+      {/* Traço laranja neon vivo (#FF6B00) */}
       <path
         d={pathD}
         fill="none"
-        stroke="#FF6A00"
-        strokeWidth={14}
+        stroke={corExterna}
+        strokeWidth={isCtaPuro ? 16 : 14}
         strokeLinecap="round"
-        filter="url(#cta-seta-glow)"
+        filter={isCtaPuro ? undefined : 'url(#cta-seta-glow)'}
+        style={isCtaPuro ? {filter: neonShadowCss} : undefined}
         pathLength={1000}
         strokeDasharray="1000"
         strokeDashoffset={1000 * (1 - tTrilha)}
       />
 
-      {/* Pulso viajando pela trilha até x=150, y=1500 */}
+      {/* Núcleo laranja claro aceso (#FF9E2C) */}
+      {isCtaPuro ? (
+        <path
+          d={pathD}
+          fill="none"
+          stroke={corNucleo}
+          strokeWidth={6.5}
+          strokeLinecap="round"
+          pathLength={1000}
+          strokeDasharray="1000"
+          strokeDashoffset={1000 * (1 - tTrilha)}
+        />
+      ) : null}
+
+      {/* Pulso viajando pela trilha até o ponto de impacto */}
       {pacotePt ? (
         <circle
           cx={pacotePt.x}
           cy={pacotePt.y}
-          r={7}
+          r={7.5}
           fill="#FFF7ED"
-          stroke="#FF6A00"
+          stroke={corExterna}
           strokeWidth={3}
           opacity={Math.sin(pacoteT * Math.PI)}
         />
       ) : null}
 
-      {/* Ponta da seta alinhada com a tangente, terminando exato em (150, 1500) */}
+      {/* Ponta da seta alinhada com a tangente, cravando em p2 */}
       <g
         transform={`translate(${ponta.x.toFixed(1)}, ${ponta.y.toFixed(1)}) rotate(${ponta.angleDeg.toFixed(1)})`}
-        filter="url(#cta-seta-glow)"
+        filter={isCtaPuro ? undefined : 'url(#cta-seta-glow)'}
+        style={isCtaPuro ? {filter: neonShadowCss} : undefined}
       >
         <polygon
-          points="0,0 -42,-22 -30,0 -42,22"
-          fill="#FF6A00"
+          points="0,0 -48,-25 -34,0 -48,25"
+          fill={corExterna}
           stroke="#FFF7ED"
           strokeWidth={2.5}
           strokeLinejoin="round"
         />
+        {isCtaPuro ? (
+          <polygon points="-4,0 -38,-14 -28,0 -38,14" fill={corNucleo} />
+        ) : null}
       </g>
     </svg>
   );
@@ -4679,16 +5052,23 @@ export const ChassiRaioX: React.FC<ChassiRaioXProps> = ({config, palcoTema}) => 
           topPx={barraTopPx}
         />
 
-        {/* Seta diagonal em camada OVERLAY apontando para o carrinho laranja do TikTok Shop */}
+        {/* Seta diagonal em camada OVERLAY apontando para o carrinho laranja do TikTok Shop (apenas Take B / completo) */}
         <CtaSetaOverlay
           frame={frame}
           cena={
-            cenaAtiva?.tipo === 'cta_fechamento'
+            cenaAtiva?.tipo === 'cta_fechamento' &&
+            cenaAtiva.variante !== 'fechamento_conteudo' &&
+            cenaAtiva.exibirSeta !== false
               ? cenaAtiva
               : undefined
           }
         />
       </div>
+
+      {/* Locução principal */}
+      {config.audio ? (
+        <Audio src={staticFile(config.audio)} volume={config.audioVolume ?? 1} />
+      ) : null}
 
       {/* Ticks do display */}
       {config.ticksDisplay

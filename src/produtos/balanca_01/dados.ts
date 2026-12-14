@@ -2,7 +2,7 @@ import type {CenaConfig, ProdutoVideoConfig} from '../../layouts/ChassiRaioX';
 
 /**
  * Balança 01 — dados do produto sobre a base travada chassi-v1.0-oficial.
- * 30 fps | 1020 frames | 34 s | tema `claroColorido` (barra RAIO-X automática 0→100%).
+ * 30 fps | 1072 frames | 35.73 s | tema `claroColorido` (barra RAIO-X automática 0→100%).
  * Assets esperados em `public/assets/balanca_01/` (paths `staticFile` abaixo, sem o prefixo `public/`).
  */
 export const BALANCA_01_ASSETS = {
@@ -22,7 +22,7 @@ export const BALANCA_01_ASSETS = {
 const VIDEO_PLACEHOLDER_ATUAL = 'pilotos/01_balanca/takes/03_prato_tara.mp4';
 
 export interface Balanca01Config extends ProdutoVideoConfig {
-  /** `public/assets/balanca_01/locucao.wav` — reservado p/ o áudio sintético (chassi travado não consome). */
+  /** `public/assets/balanca_01/locucao.wav` — narração principal sincronizada na composição. */
   readonly audio: string;
   /** `public/assets/balanca_01/bancada.mp4` — vídeo-base final da cena 06. */
   readonly videoBase: string;
@@ -32,13 +32,13 @@ export interface Balanca01Config extends ProdutoVideoConfig {
 const A = BALANCA_01_ASSETS;
 
 export const CENAS_BALANCA_01: readonly CenaConfig[] = [
-  // Cena 01 (0–90) · palco gancho_escuro com grade 3D e névoa escura · RAIO-X 15% · título "PARECEM IGUAIS?" +
+  // Cena 01 (0–165) · palco gancho_escuro com grade 3D e névoa azul elétrico · título "PARECEM IGUAIS?" +
   // "MAS" + caixa vermelha "NÃO SÃO" · colheres com tags editoriais limpas CHEIA / RASA · pico frame 52.
   {
     id: 'cena-01-colheres',
     tipo: 'confronto_duplo',
     inicio: 0,
-    fim: 90,
+    fim: 165,
     palco: 'gancho_escuro',
     titulo: {
       linha1: 'PARECEM IGUAIS?',
@@ -95,21 +95,20 @@ export const CENAS_BALANCA_01: readonly CenaConfig[] = [
       tamanho: 150,
     },
   },
-  // Cena 02 (90–210) · palco claro · RAIO-X 30% · "SEU OLHO" / "NÃO MEDE" / caixa vermelha
-  // "ELE ESTIMA" · olho_medicao.png, brilho semântico vermelho #EF4444 (tema por tipo).
+  // Cena 02 (165–238) · palco claro · "SEU OLHO NÃO MEDE" / caixa vermelha "ELE ESTIMA" · olho_medicao.png.
   {
     id: 'cena-02-olho',
     tipo: 'objeto_mira',
-    inicio: 90,
-    fim: 210,
+    inicio: 165,
+    fim: 238,
     palco: 'palco_claro',
     titulo: {
       linha1: 'SEU OLHO NÃO MEDE',
-      linha1Frame: 90,
+      linha1Frame: 165,
       linha2Prefixo: '',
-      linha2PrefixoFrame: 120,
+      linha2PrefixoFrame: 195,
       linha2Destaque: 'ELE ESTIMA',
-      linha2DestaqueFrame: 132,
+      linha2DestaqueFrame: 207,
       fontSize: 88,
       top: 250,
     },
@@ -119,30 +118,29 @@ export const CENAS_BALANCA_01: readonly CenaConfig[] = [
       tamanhoAnel: 520,
       centroX: 540,
       centroY: 690,
-      frameAbertura: 98,
-      framePiscada: 176,
+      frameAbertura: 173,
+      framePiscada: 230,
     },
     mira: {
-      frameEntrada: 120,
-      frameHesitacao: 140,
-      frameAlerta: 160,
+      frameEntrada: 195,
+      frameHesitacao: 215,
+      frameAlerta: 225,
     },
   },
-  // Cena 03 (210–330) · palco claro · RAIO-X 45% · "MUDA TODO DIA" · medidor_variacao.png,
-  // brilho semântico âmbar #F59E0B + tags SEG/TER/QUA · pico de tremor frame 285 (QUA).
+  // Cena 03 (238–412) · palco claro · "MUDA TODO DIA" · medidor + tags SEG (296) / TER (340) / QUA (376).
   {
     id: 'cena-03-medidor',
     tipo: 'medidor_progresso',
-    inicio: 210,
-    fim: 330,
+    inicio: 238,
+    fim: 412,
     palco: 'palco_claro',
     titulo: {
       prefixo: 'MUDA TODO',
-      framePrefixo: 210,
+      framePrefixo: 238,
       destaque: 'DIA',
-      frameDestaque: 222,
+      frameDestaque: 250,
       subtitulo: '',
-      frameSubtitulo: 228,
+      frameSubtitulo: 256,
       fontSize: 100,
       subtituloFontSize: 52,
       top: 262,
@@ -157,15 +155,15 @@ export const CENAS_BALANCA_01: readonly CenaConfig[] = [
       rInner: 415,
       rMid: 504.7,
       rOuter: 586,
-      frameReveal: 226,
+      frameReveal: 254,
       duracaoReveal: 18,
-      frameBrilho: 246,
+      frameBrilho: 274,
       duracaoBrilho: 20,
     },
     marcadores: [
       {
         rotulo: 'SEG',
-        frameInicio: 254,
+        frameInicio: 296,
         degInicial: -38,
         degAlvo: -28,
         degDuracao: 7,
@@ -179,7 +177,7 @@ export const CENAS_BALANCA_01: readonly CenaConfig[] = [
       },
       {
         rotulo: 'TER',
-        frameInicio: 269,
+        frameInicio: 340,
         degInicial: -28,
         degAlvo: 0,
         degDuracao: 7,
@@ -193,7 +191,7 @@ export const CENAS_BALANCA_01: readonly CenaConfig[] = [
       },
       {
         rotulo: 'QUA',
-        frameInicio: 285,
+        frameInicio: 376,
         degInicial: 0,
         degAlvo: 28,
         degDuracao: 6,
@@ -204,51 +202,51 @@ export const CENAS_BALANCA_01: readonly CenaConfig[] = [
         corBorda: '#991B1B',
         corTexto: '#FFFFFF',
         alerta: true,
-        frameTremorApos: 292,
+        frameTremorApos: 383,
       },
     ],
   },
-  // Cena 04 (330–435) · palco claro #F5F4F0 · "NO FIM DA SEMANA" / "A CONTA NÃO FECHA" ·
-  // 7 blocos tipográficos em Anton (SEG..DOM) + barra de desvio crescente até DOM estourar em vermelho no frame 390.
+  // Cena 04 (412–496) · palco claro #F5F4F0 · "NO FIM DA SEMANA" / "A CONTA NÃO FECHA" ·
+  // 7 blocos tipográficos em Anton (SEG..DOM) + barra de desvio crescente até DOM estourar em vermelho no frame 465.
   {
     id: 'cena-04-calendario',
     tipo: 'semana_acumulo',
-    inicio: 330,
-    fim: 435,
+    inicio: 412,
+    fim: 496,
     palco: 'palco_claro',
     titulo: {
       linha1: 'NO FIM DA SEMANA',
-      linha1Frame: 330,
+      linha1Frame: 412,
       linha2Prefixo: 'A CONTA',
-      linha2PrefixoFrame: 380,
+      linha2PrefixoFrame: 455,
       linha2Destaque: 'NÃO FECHA',
-      linha2DestaqueFrame: 390,
+      linha2DestaqueFrame: 465,
       fontSize: 84,
       top: 248,
     },
-    frameImpactoFinal: 390,
+    frameImpactoFinal: 465,
     dias: [
-      {rotulo: 'SEG', frameAtivacao: 340, alturaPct: 18, cor: '#22C55E'},
-      {rotulo: 'TER', frameAtivacao: 348, alturaPct: 30, cor: '#84CC16'},
-      {rotulo: 'QUA', frameAtivacao: 356, alturaPct: 44, cor: '#EAB308'},
-      {rotulo: 'QUI', frameAtivacao: 364, alturaPct: 58, cor: '#F59E0B'},
-      {rotulo: 'SEX', frameAtivacao: 372, alturaPct: 74, cor: '#F97316'},
-      {rotulo: 'SÁB', frameAtivacao: 380, alturaPct: 88, cor: '#EA580C'},
-      {rotulo: 'DOM', frameAtivacao: 390, alturaPct: 100, cor: '#EF4444', estourarVermelho: true},
+      {rotulo: 'SEG', frameAtivacao: 422, alturaPct: 18, cor: '#22C55E'},
+      {rotulo: 'TER', frameAtivacao: 428, alturaPct: 30, cor: '#84CC16'},
+      {rotulo: 'QUA', frameAtivacao: 434, alturaPct: 44, cor: '#EAB308'},
+      {rotulo: 'QUI', frameAtivacao: 440, alturaPct: 58, cor: '#F59E0B'},
+      {rotulo: 'SEX', frameAtivacao: 446, alturaPct: 74, cor: '#F97316'},
+      {rotulo: 'SÁB', frameAtivacao: 452, alturaPct: 88, cor: '#EA580C'},
+      {rotulo: 'DOM', frameAtivacao: 465, alturaPct: 100, cor: '#EF4444', estourarVermelho: true},
     ],
   },
-  // Cena 05 (435–540) · palco claro #F5F4F0 · 2 tempos limpos:
-  // Tempo 1: bateria_vazia.png centralizada com inclinação/perda de carga ("NÃO É FORÇA DE VONTADE")
-  // Tempo 2: mira_verde.png centralizada com anel de trava animado ("É NÚMERO NA FRENTE")
+  // Cena 05 (496–642) · palco claro #F5F4F0 · 2 tempos limpos:
+  // Tempo 1 (496–588): bateria_vazia.png centralizada ("NÃO É FORÇA DE VONTADE")
+  // Tempo 2 (588–642): mira_verde.png centralizada ("É NÚMERO NA FRENTE")
   {
     id: 'cena-05-controle',
     tipo: 'dois_tempos_foco',
-    inicio: 435,
-    fim: 540,
+    inicio: 496,
+    fim: 642,
     palco: 'palco_claro',
     tempo1: {
-      inicio: 435,
-      fim: 486,
+      inicio: 496,
+      fim: 588,
       tituloLinha1: 'NÃO É',
       tituloLinha2: 'FORÇA DE VONTADE',
       fontSize: 82,
@@ -257,9 +255,9 @@ export const CENAS_BALANCA_01: readonly CenaConfig[] = [
       tamanho: 700,
     },
     tempo2: {
-      inicio: 486,
-      fim: 540,
-      frameTrava: 494,
+      inicio: 588,
+      fim: 642,
+      frameTrava: 597,
       tituloLinha1: 'É NÚMERO',
       tituloDestaque: 'NA FRENTE',
       fontSize: 86,
@@ -270,18 +268,34 @@ export const CENAS_BALANCA_01: readonly CenaConfig[] = [
       sufixo: 'g',
     },
   },
-  // Cena 07 (780–900) · palco cta_escuro #121A24 · ~4s (3,67s após descida da cortina) ·
-  // Bloco #FF6A00 disparador + seta overlay diagonal para o carrinho laranja no canto inferior esquerdo.
+  // Cena 07 Take A (896–962) · palco cta_escuro · Fechamento do conteúdo ("Cansou de errar no olhômetro?"):
+  // Título "CHEGA DE ERRAR NO OLHÔMETRO" + ícone do olho com selo X vermelho neon por cima. ZERO botão e ZERO seta.
   {
-    id: 'cena-07-cta',
+    id: 'cena-07a-fechamento',
     tipo: 'cta_fechamento',
-    inicio: 780,
-    fim: 900,
+    variante: 'fechamento_conteudo',
+    inicio: 896,
+    fim: 962,
     palco: 'cta_escuro',
     titulo: 'CHEGA DE ERRAR',
     tituloDestaque: 'NO OLHÔMETRO',
+    objetoSrc: A.olhoMedicao,
+    seloBloqueioOlho: true,
+    exibirSeta: false,
+  },
+  // Cena 07 Take B (962–1072) · palco cta_escuro · CTA puro ("Ela tá aqui no carrinho laranja. Clica e garante a sua!"):
+  // Corte seco -> "GARANTA A SUA AGORA" + botão grande CARRINHO LARANJA piscando + seta neon p/ (96, 1635).
+  {
+    id: 'cena-07b-cta',
+    tipo: 'cta_fechamento',
+    variante: 'cta_puro',
+    inicio: 962,
+    fim: 1072,
+    palco: 'cta_escuro',
+    titulo: 'GARANTA A SUA',
+    tituloDestaque: 'AGORA',
     textoBotao: 'CARRINHO LARANJA',
-    seta: '↙',
+    exibirSeta: true,
   },
 ];
 
@@ -292,50 +306,50 @@ export const PRODUTO_BALANCA_01: Balanca01Config = {
   audio: A.audio,
   videoBase: A.videoBase,
   videoBasePlaceholder: VIDEO_PLACEHOLDER_ATUAL,
-  duracaoTotalFrames: 900,
+  duracaoTotalFrames: 1072,
   fps: 30,
-  picosTremor: [52, 285, 390],
+  picosTremor: [52, 376, 465],
   cortinaTransicao: {
-    inicio: 84,
+    inicio: 159,
     duracao: 6,
   },
-  // Cena 06 (540–790) · cortina sobe em 10 frames p/ tela cheia com scanner Raio-X descendo até y=1380;
-  // 3 chips técnicos bem distribuídos (delay 18, 72, 132) dentro da zona segura do TikTok.
+  // Cena 06 (642–906) · cortina sobe em 10 frames p/ tela cheia com barra RAIO-X estacionando em y=185px
+  // e feixe de scanner varrendo de y=185px para baixo; retorna p/ y=960px no Take A.
   cortinaRaioX: {
-    inicio: 540,
-    fim: 790,
+    inicio: 642,
+    fim: 906,
     duracaoSubida: 10,
     duracaoDescida: 10,
-    barraYFinal: 1380,
-    duracaoDescidaBarra: 22,
+    barraYFinal: 185,
+    duracaoDescidaBarra: 16,
     videoSrc: VIDEO_PLACEHOLDER_ATUAL,
     videoLoopFrames: 90,
     videoObjectPosition: 'center 45%',
     etiquetas: [
-      {texto: 'APOIA O PRATO', x: 56, y: 300, delayFrames: 18},
-      {texto: 'TOCA NA TARA', x: 480, y: 450, delayFrames: 72},
-      {texto: 'GRAMA EXATO NA HORA', x: 56, y: 1230, corDestaque: '#10B981', delayFrames: 132},
+      {texto: 'APOIA O PRATO', x: 56, y: 300, delayFrames: 52},
+      {texto: 'TOCA NA TARA', x: 480, y: 450, delayFrames: 100},
+      {texto: 'GRAMA EXATO NA HORA', x: 56, y: 1230, corDestaque: '#10B981', delayFrames: 136},
     ],
   },
   semanticaTimeline: [
     {frame: 0, valencia: 'erro'},
-    {frame: 90, valencia: 'erro'},
-    {frame: 210, valencia: 'atencao'},
-    {frame: 330, valencia: 'erro'},
-    {frame: 435, valencia: 'controle'},
-    {frame: 540, valencia: 'controle'},
-    {frame: 780, valencia: 'erro'},
-    {frame: 900, valencia: 'erro'},
+    {frame: 165, valencia: 'erro'},
+    {frame: 238, valencia: 'atencao'},
+    {frame: 412, valencia: 'erro'},
+    {frame: 496, valencia: 'controle'},
+    {frame: 642, valencia: 'controle'},
+    {frame: 896, valencia: 'erro'},
+    {frame: 1072, valencia: 'erro'},
   ],
   glowYKeyframes: {
-    frames: [90, 210, 330, 435, 540],
+    frames: [165, 238, 412, 496, 642],
     valores: [690, 690, 690, 690, 650],
   },
   cenas: CENAS_BALANCA_01,
   takesInferiores: [
     {
       inicio: 0,
-      fim: 90,
+      fim: 165,
       tipo: 'video',
       src: A.ganchoVideo,
       objectPosition: 'center 25%',
@@ -343,8 +357,8 @@ export const PRODUTO_BALANCA_01: Balanca01Config = {
       pushInMax: 0.04,
     },
     {
-      inicio: 90,
-      fim: 210,
+      inicio: 165,
+      fim: 238,
       tipo: 'video',
       src: 'pilotos/01_balanca/takes/01_gancho.mp4',
       objectPosition: 'center 35%',
@@ -352,8 +366,8 @@ export const PRODUTO_BALANCA_01: Balanca01Config = {
       pushInMax: 0.04,
     },
     {
-      inicio: 210,
-      fim: 330,
+      inicio: 238,
+      fim: 412,
       tipo: 'video',
       src: 'pilotos/01_balanca/takes/02_entrada.mp4',
       objectPosition: 'center 40%',
@@ -361,8 +375,8 @@ export const PRODUTO_BALANCA_01: Balanca01Config = {
       pushInMax: 0.04,
     },
     {
-      inicio: 330,
-      fim: 435,
+      inicio: 412,
+      fim: 496,
       tipo: 'video',
       src: 'pilotos/01_balanca/takes/04_precisao.mp4',
       objectPosition: 'center 40%',
@@ -370,8 +384,8 @@ export const PRODUTO_BALANCA_01: Balanca01Config = {
       pushInMax: 0.04,
     },
     {
-      inicio: 435,
-      fim: 540,
+      inicio: 496,
+      fim: 642,
       tipo: 'video',
       src: 'pilotos/01_balanca/takes/02_entrada.mp4',
       objectPosition: 'center 42%',
@@ -379,8 +393,8 @@ export const PRODUTO_BALANCA_01: Balanca01Config = {
       pushInMax: 0.04,
     },
     {
-      inicio: 540,
-      fim: 780,
+      inicio: 642,
+      fim: 896,
       tipo: 'video',
       src: VIDEO_PLACEHOLDER_ATUAL,
       objectPosition: 'center 45%',
@@ -388,8 +402,8 @@ export const PRODUTO_BALANCA_01: Balanca01Config = {
       pushInMax: 0.04,
     },
     {
-      inicio: 780,
-      fim: 900,
+      inicio: 896,
+      fim: 1072,
       tipo: 'video',
       src: 'pilotos/01_balanca/takes/05_fechamento.mp4',
       objectPosition: 'center 35%',
@@ -400,18 +414,18 @@ export const PRODUTO_BALANCA_01: Balanca01Config = {
   flashes: [
     {inicio: 0, fim: 1, pico: 0.42, cor: 'branco'},
     {inicio: 52, fim: 55, pico: 0.46, cor: 'vermelho'},
-    {inicio: 285, fim: 288, pico: 0.32, cor: 'vermelho'},
-    {inicio: 390, fim: 393, pico: 0.34, cor: 'vermelho'},
+    {inicio: 376, fim: 379, pico: 0.32, cor: 'vermelho'},
+    {inicio: 465, fim: 468, pico: 0.34, cor: 'vermelho'},
   ],
   sfx: [
     {frame: 0, duracao: 14, arquivo: 'sfx_banco/01_impacto_grave.mp3', volume: 0.48},
     {frame: 52, duracao: 6, arquivo: 'sfx_banco/09_trava_numero.mp3', volume: 0.42},
-    {frame: 84, duracao: 14, arquivo: 'sfx_banco/03_ar_corte_curto.mp3', volume: 0.3},
-    {frame: 285, duracao: 8, arquivo: 'sfx_banco/13_alerta_grave.mp3', volume: 0.42},
-    {frame: 372, duracao: 6, arquivo: 'sfx_banco/06_clique_micro.mp3', volume: 0.32},
-    {frame: 390, duracao: 15, arquivo: 'sfx_banco/11_carimbo_seco.mp3', volume: 0.48},
-    {frame: 494, duracao: 8, arquivo: 'sfx_banco/14_check_trava.mp3', volume: 0.32},
-    {frame: 540, duracao: 14, arquivo: 'sfx_banco/03_ar_corte_curto.mp3', volume: 0.3},
-    {frame: 786, duracao: 6, arquivo: 'sfx_banco/16_fechamento_cta.mp3', volume: 0.36},
+    {frame: 159, duracao: 14, arquivo: 'sfx_banco/03_ar_corte_curto.mp3', volume: 0.3},
+    {frame: 376, duracao: 8, arquivo: 'sfx_banco/13_alerta_grave.mp3', volume: 0.42},
+    {frame: 446, duracao: 6, arquivo: 'sfx_banco/06_clique_micro.mp3', volume: 0.32},
+    {frame: 465, duracao: 15, arquivo: 'sfx_banco/11_carimbo_seco.mp3', volume: 0.48},
+    {frame: 597, duracao: 8, arquivo: 'sfx_banco/14_check_trava.mp3', volume: 0.32},
+    {frame: 642, duracao: 14, arquivo: 'sfx_banco/03_ar_corte_curto.mp3', volume: 0.3},
+    {frame: 962, duracao: 6, arquivo: 'sfx_banco/16_fechamento_cta.mp3', volume: 0.36},
   ],
 };
