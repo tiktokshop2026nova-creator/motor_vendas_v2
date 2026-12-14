@@ -31,14 +31,14 @@ export interface Balanca01Config extends ProdutoVideoConfig {
 const A = BALANCA_01_ASSETS;
 
 export const CENAS_BALANCA_01: readonly CenaConfig[] = [
-  // Cena 01 (0–90) · palco claro #F5F4F0 com grid · RAIO-X 15% · título "PARECEM IGUAIS?" +
+  // Cena 01 (0–90) · palco gancho_escuro com grade 3D e névoa escura · RAIO-X 15% · título "PARECEM IGUAIS?" +
   // "MAS" + caixa vermelha "NÃO SÃO" · colheres com tags editoriais limpas CHEIA / RASA · pico frame 52.
   {
     id: 'cena-01-colheres',
     tipo: 'confronto_duplo',
     inicio: 0,
     fim: 90,
-    palco: 'palco_claro',
+    palco: 'gancho_escuro',
     titulo: {
       linha1: 'PARECEM IGUAIS?',
       frameLinha1: 0,

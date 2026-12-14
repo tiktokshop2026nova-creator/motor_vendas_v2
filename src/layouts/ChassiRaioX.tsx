@@ -3978,18 +3978,25 @@ const CortinaRaioXOverlay: React.FC<{
   const local = frame - config.inicio;
   const etiquetasVisiveis = config.etiquetas;
 
-  // Assinatura visual de Raio-X (~0.5s = 16-18 frames): feixe luminoso horizontal + grade técnica discreta
-  const duracaoScan = 18;
-  const scanAtivo = local >= 0 && local <= duracaoScan;
-  const scanFadeOut = interpolate(local, [10, duracaoScan], [1, 0], CHASSI_CLAMP);
-  const scanFadeIn = interpolate(local, [0, 3], [0, 1], CHASSI_CLAMP);
-  const gradeOp = scanAtivo ? scanFadeIn * scanFadeOut : 0;
-  const feixeOffsetY = interpolate(
-    local,
-    [0, 10, duracaoScan],
-    [0, 40, 420],
-    {...CHASSI_CLAMP, easing: Easing.out(Easing.cubic)},
-  );
+  // Assinatura visual de Raio-X: grade técnica discreta + feixe luminoso descendo de cima até embaixo
+  const duracaoSubida = config.duracaoSubida ?? 10;
+  const scanInicio = Math.max(6, duracaoSubida - 2);
+  const scanFim = scanInicio + 20;
+  const gradeOp =
+    local >= 0 && local <= scanFim + 1
+      ? interpolate(local, [0, 4], [0, 1], CHASSI_CLAMP) *
+        interpolate(local, [scanFim - 6, scanFim + 1], [1, 0], CHASSI_CLAMP)
+      : 0;
+  const feixeOp =
+    local >= scanInicio - 1 && local <= scanFim + 1
+      ? interpolate(
+          local,
+          [scanInicio - 1, scanInicio + 2, scanFim - 2, scanFim + 1],
+          [0, 1, 1, 0],
+          CHASSI_CLAMP,
+        )
+      : 0;
+  const feixeY = interpolate(local, [scanInicio, scanFim], [56, altura], CHASSI_CLAMP);
 
   // Zona segura TikTok estrita para chips técnicos (afastada dos ícones à direita e legenda inferior)
   const CHIP_SAFE_X_MIN = 52;
@@ -4071,29 +4078,43 @@ const CortinaRaioXOverlay: React.FC<{
               backgroundSize: '224px 224px, 224px 224px, 56px 56px, 56px 56px',
             }}
           />
-          {/* Rastro luminoso sob o feixe horizontal */}
+        </div>
+      ) : null}
+
+      {/* Feixe horizontal de scanner de raio-x descendo de cima até embaixo */}
+      {feixeOp > 0.01 ? (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            opacity: feixeOp,
+            pointerEvents: 'none',
+          }}
+        >
+          {/* Degradê sutil de rastro de 60px acima da linha */}
           <div
             style={{
               position: 'absolute',
               left: 0,
-              top: feixeOffsetY,
+              top: feixeY - 60,
               width: largura,
-              height: 150,
+              height: 60,
               background:
-                'linear-gradient(180deg, rgba(56, 189, 248, 0.28) 0%, rgba(56, 189, 248, 0.08) 48%, rgba(56, 189, 248, 0) 100%)',
+                'linear-gradient(180deg, rgba(34, 211, 238, 0) 0%, rgba(56, 189, 248, 0.16) 55%, rgba(103, 232, 249, 0.40) 100%)',
             }}
           />
-          {/* Feixe horizontal de scanner acompanhando a subida da barra */}
+          {/* Linha luminosa azul-ciano/branca (4px) com brilho intenso */}
           <div
             style={{
               position: 'absolute',
               left: 0,
-              top: feixeOffsetY,
+              top: feixeY,
               width: largura,
               height: 4,
               background:
-                'linear-gradient(90deg, rgba(56, 189, 248, 0.15) 0%, #38BDF8 18%, #E0F2FE 50%, #38BDF8 82%, rgba(56, 189, 248, 0.15) 100%)',
-              boxShadow: '0 0 24px rgba(56, 189, 248, 0.95), 0 0 46px rgba(37, 99, 235, 0.55)',
+                'linear-gradient(90deg, rgba(34, 211, 238, 0.45) 0%, #22D3EE 14%, #FFFFFF 50%, #22D3EE 86%, rgba(34, 211, 238, 0.45) 100%)',
+              boxShadow:
+                '0 0 12px rgba(255, 255, 255, 0.95), 0 0 26px rgba(34, 211, 238, 0.95), 0 0 48px rgba(56, 189, 248, 0.78)',
             }}
           />
         </div>
