@@ -259,20 +259,20 @@ const GANCHO_ESCURO_BASE: PalcoGanchoEscuroTokens = {
 
 const CTA_ESCURO_BASE: PalcoCtaEscuroTokens = {
   nome: 'cta_escuro',
-  fundoBase: '#0A0F1A',
+  fundoBase: '#121A24',
   gradienteBase:
-    'radial-gradient(ellipse 80% 70% at 50% 45%, #131C2E 0%, #0A0F1A 74%)',
+    'radial-gradient(ellipse 80% 70% at 50% 45%, #1A2533 0%, #121A24 76%)',
   vinhetaBorda:
-    'radial-gradient(ellipse 86% 78% at 50% 52%, transparent 52%, rgba(4, 7, 14, 0.62) 100%)',
+    'radial-gradient(ellipse 86% 78% at 50% 52%, transparent 52%, rgba(6, 10, 16, 0.58) 100%)',
   textoPrincipalCor: '#FFFFFF',
   subtituloCor: '#CBD5E1',
   botaoLaranja: {
     corSolida: '#FF6A00',
-    gradiente: 'linear-gradient(180deg, #FF8533 0%, #FF6A00 54%, #D95400 100%)',
-    borda: '2px solid rgba(255, 237, 213, 0.75)',
+    gradiente: 'linear-gradient(180deg, #FF7A1A 0%, #FF6A00 58%, #E65C00 100%)',
+    borda: '2px solid rgba(255, 237, 213, 0.68)',
     corTexto: '#FFFFFF',
     sombraGlow:
-      '0 8px 0 #9A3412, 0 18px 36px rgba(0, 0, 0, 0.62), 0 0 38px rgba(255, 106, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.45)',
+      '0 12px 28px rgba(0, 0, 0, 0.48), 0 0 28px rgba(255, 106, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35)',
   },
 };
 
@@ -491,57 +491,59 @@ export const PALCOS_POR_TEMA: Record<PalcoTema, PalcosConfig> = {
     },
     palco_claro: {
       nome: 'palco_claro',
-      fundoBase: '#DCE8F8',
+      fundoBase: '#F5F4F0',
       gradienteBase:
-        'radial-gradient(ellipse 88% 80% at 50% 64%, #F2F7FF 0%, #DCE8F8 52%, #BCC9DD 100%)',
+        'radial-gradient(ellipse 88% 80% at 50% 50%, #FAF9F6 0%, #F5F4F0 64%, #ECEAE4 100%)',
       vinhetaBorda:
-        'radial-gradient(ellipse 84% 78% at 50% 50%, transparent 50%, rgba(30, 50, 90, 0.10) 100%)',
+        'radial-gradient(ellipse 86% 80% at 50% 50%, transparent 58%, rgba(15, 23, 42, 0.05) 100%)',
       luzAmbiente: {
-        ativo: true,
-        esquerdaCor: '175, 196, 255', // #AFC4FF
-        direitaCor: '159, 223, 255', // #9FDFFF
-        direitaOpacidadeBase: 0.45,
-        esquerdaOpacidadeBase: 0.4,
+        ativo: false,
+        esquerdaCor: '245, 244, 240',
+        direitaCor: '245, 244, 240',
+        direitaOpacidadeBase: 0,
+        esquerdaOpacidadeBase: 0,
       },
       feixesDiagonais: {
         ativo: true,
-        opacidade: 0.35,
+        opacidade: 0.22,
         corRgb: '255, 255, 255',
       },
       gridPerspectiva: {
         ativo: true,
         horizontePct: 55,
-        corRgb: '37, 99, 235', // #2563EB
-        opacidadeMenor: 0.22,
-        opacidadeMaior: 0.34,
+        corRgb: '71, 85, 105',
+        opacidadeMenor: 0.09,
+        opacidadeMaior: 0.16,
         celulaPx: 56,
         derivaPxPorSegundo: 1.5,
       },
       brilhoSemantico: {
-        opacidade: 0.35,
+        opacidade: 0.22,
         transicaoFrames: 12,
         cores: {
           erro: '#EF4444',
-          controle: '#2563EB',
+          controle: '#10B981',
           atencao: '#F59E0B',
         },
         corPorCena: {
           objeto_mira: '#EF4444',
           medidor_progresso: '#F59E0B',
-          confronto_duplo: '#2563EB',
+          confronto_duplo: '#94A3B8',
+          semana_acumulo: '#EF4444',
+          dois_tempos_foco: '#10B981',
         },
       },
       sombraContato: {
-        cor: 'rgba(15, 23, 42, 0.34)',
+        cor: 'rgba(15, 23, 42, 0.26)',
         blurPx: 16,
-        dropShadowPng: 'drop-shadow(0 14px 22px rgba(15, 23, 42, 0.28))',
+        dropShadowPng: 'drop-shadow(0 14px 20px rgba(15, 23, 42, 0.22))',
         dropShadowColher:
-          'contrast(1.14) brightness(0.96) drop-shadow(0 16px 18px rgba(4, 8, 16, 0.72))',
+          'contrast(1.06) drop-shadow(0 12px 16px rgba(15, 23, 42, 0.22))',
       },
       tipografia: {
         textoPrincipalCor: '#0F172A',
         subtituloCor: '#1E293B',
-        textoSombra: '0 4px 12px rgba(15, 23, 42, 0.14)',
+        textoSombra: '0 4px 12px rgba(15, 23, 42, 0.12)',
       },
       placaVidro: {
         ativa: false,
@@ -552,41 +554,36 @@ export const PALCOS_POR_TEMA: Record<PalcoTema, PalcosConfig> = {
         larguraPct: 0.8,
       },
       pedestal: {
-        ativo: true,
+        ativo: false,
         largura: 860,
         altura: 300,
         top: 522,
-        gradiente:
-          'radial-gradient(ellipse 74% 70% at 50% 42%, #3A4F6E 0%, #27374F 58%, #1B2638 100%)',
-        bordaSuperior: '2.5px solid rgba(127, 166, 217, 0.62)',
-        bordaLateral: '1.5px solid rgba(127, 166, 217, 0.26)',
-        bordaInferior: '1.5px solid rgba(11, 18, 30, 0.72)',
-        sombra:
-          'inset 0 3px 12px rgba(127, 166, 217, 0.56), inset 0 -10px 22px rgba(8, 13, 24, 0.56), 0 24px 44px rgba(15, 23, 42, 0.34), 0 8px 18px rgba(15, 23, 42, 0.22)',
-        reflexoGradiente:
-          'radial-gradient(ellipse 68% 36% at 50% 24%, rgba(191, 219, 254, 0.16) 0%, rgba(127, 166, 217, 0.05) 55%, transparent 100%)',
-        sombraContatoColher: 'rgba(4, 8, 16, 0.78)',
+        gradiente: 'none',
+        bordaSuperior: 'none',
+        bordaLateral: 'none',
+        bordaInferior: 'none',
+        sombra: 'none',
+        reflexoGradiente: 'none',
+        sombraContatoColher: 'rgba(15, 23, 42, 0.24)',
         sombraContatoBlurPx: 14,
-        haloCheiaCorRgb: '37, 99, 235',
+        haloCheiaCorRgb: '15, 23, 42',
         haloRasaCorRgb: '239, 68, 68',
-        haloOpacidade: 0.25,
+        haloOpacidade: 0,
       },
       pilulaRotulo: {
-        cheiaFundo: 'linear-gradient(180deg, #3B82F6 0%, #2563EB 58%, #1D4ED8 100%)',
-        cheiaBorda: '#93C5FD',
-        cheiaTexto: '#FFFFFF',
-        cheiaSombra:
-          '0 0 26px rgba(37, 99, 235, 0.55), 0 10px 22px rgba(15, 23, 42, 0.28)',
-        rasaFundo: 'linear-gradient(180deg, #F87171 0%, #EF4444 58%, #DC2626 100%)',
-        rasaBorda: '#FCA5A5',
-        rasaTexto: '#FFFFFF',
-        rasaSombra:
-          '0 0 26px rgba(239, 68, 68, 0.55), 0 10px 22px rgba(15, 23, 42, 0.28)',
-        sombra: '0 10px 22px rgba(15, 23, 42, 0.26)',
-        largura: 190,
-        altura: 72,
+        cheiaFundo: '#FFFFFF',
+        cheiaBorda: '#2563EB',
+        cheiaTexto: '#0F172A',
+        cheiaSombra: '0 6px 16px rgba(15, 23, 42, 0.09)',
+        rasaFundo: '#FFFFFF',
+        rasaBorda: '#EF4444',
+        rasaTexto: '#B91C1C',
+        rasaSombra: '0 6px 16px rgba(15, 23, 42, 0.09)',
+        sombra: '0 6px 16px rgba(15, 23, 42, 0.09)',
+        largura: 176,
+        altura: 58,
         fontFamily: 'inter',
-        fontWeight: 900,
+        fontWeight: 800,
       },
       miraOlho: {
         anelExterno: 'rgba(37, 99, 235, 0.34)',
