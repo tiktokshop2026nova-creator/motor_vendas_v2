@@ -23,6 +23,8 @@ import {TesteBalanca6s} from './nova-direcao/TesteBalanca6s';
 import {TesteStoryboardBalanca8s} from './nova-direcao/TesteStoryboardBalanca8s';
 import {TesteStoryboardBalancaV5} from './nova-direcao/TesteStoryboardBalancaV5';
 import {TesteStoryboardBalancaV6} from './nova-direcao/TesteStoryboardBalancaV6';
+import {ChassiRaioX, type ChassiRaioXProps} from './layouts/ChassiRaioX';
+import {PRODUTO_BALANCA} from './produtos/balanca';
 
 const FPS = 30;
 const WIDTH = 1080;
@@ -290,6 +292,21 @@ export const RemotionRoot: React.FC = () => (
       width={WIDTH}
       height={HEIGHT}
       defaultProps={{palcoTema: 'claro'}}
+    />
+    <Composition
+      id="ChassiBalancaV1"
+      component={ChassiRaioX}
+      durationInFrames={PRODUTO_BALANCA.duracaoTotalFrames}
+      fps={PRODUTO_BALANCA.fps ?? FPS}
+      width={WIDTH}
+      height={HEIGHT}
+      defaultProps={{config: PRODUTO_BALANCA}}
+      calculateMetadata={({props}: {props: ChassiRaioXProps}) => ({
+        durationInFrames: Math.max(30, props.config.duracaoTotalFrames),
+        fps: props.config.fps ?? FPS,
+        width: WIDTH,
+        height: HEIGHT,
+      })}
     />
     <Composition
       id="TemplateEditorialProva"
