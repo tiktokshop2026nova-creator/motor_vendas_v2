@@ -12,6 +12,7 @@ import {
   continueRender,
   delayRender,
   interpolate,
+  interpolateColors,
   staticFile,
   useCurrentFrame,
 } from 'remotion';
@@ -40,11 +41,12 @@ import {
 } from '../temas/palcos';
 import type {PalcoTema} from '../tokens/palcoTema';
 
-const {fontFamily: CHASSI_FONT_ANTON} = loadAnton('normal', {
+const {fontFamily: CHASSI_ANTON_LOADED} = loadAnton('normal', {
   weights: ['400'],
   subsets: ['latin'],
 });
 
+const CHASSI_FONT_ANTON = `'${CHASSI_ANTON_LOADED}', 'Arial Narrow', Impact, sans-serif`;
 const CHASSI_FONT_INTER = "'Inter', 'Segoe UI', Arial, sans-serif";
 const CHASSI_CLAMP = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 
@@ -422,7 +424,15 @@ const TextoContornado: React.FC<{
 }) => {
   const strokePx = Math.max(7, Math.round(fontSize * 0.095));
   return (
-    <span style={{position: 'relative', display: 'inline-block', whiteSpace: 'nowrap'}}>
+    <span
+      style={{
+        position: 'relative',
+        display: 'inline-block',
+        whiteSpace: 'nowrap',
+        fontFamily: CHASSI_FONT_ANTON,
+        fontWeight: 400,
+      }}
+    >
       <span
         aria-hidden="true"
         style={{
@@ -468,6 +478,8 @@ const TextoPalco: React.FC<{
           position: 'relative',
           display: 'inline-block',
           whiteSpace: 'nowrap',
+          fontFamily: CHASSI_FONT_ANTON,
+          fontWeight: 400,
           lineHeight: 1.14,
           paddingTop: 4,
           color: subtitulo ? tokens.subtituloCor : tokens.textoPrincipalCor,
@@ -501,6 +513,8 @@ const CaixaVermelhaDestaque: React.FC<{
     <span
       style={{
         display: 'inline-block',
+        fontFamily: CHASSI_FONT_ANTON,
+        fontWeight: 400,
         background: caixa.gradiente,
         borderTop: caixa.chanfroSuperior,
         borderRadius,
@@ -770,16 +784,26 @@ const PalcoGanchoEscuro: React.FC<{frame: number; palcos: PalcosConfig}> = ({fra
         overflow: 'hidden',
       }}
     >
-      {/* Brilho radial quente subindo da base (tema claroColorido) ou holofote grafite */}
+      {/* Brilho radial quente e névoa atmosférica (tema claroColorido) ou holofote grafite */}
       {tokens.brilhoBase?.ativo ? (
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            backgroundImage: `radial-gradient(ellipse 88% 68% at ${shiftX}% 102%, rgba(${tokens.brilhoBase.corRgb}, ${brilhoBaseOp}) 0%, rgba(${tokens.brilhoBase.corRgb}, ${(brilhoBaseOp * 0.42).toFixed(3)}) 44%, rgba(27, 10, 12, 0) 76%)`,
-            pointerEvents: 'none',
-          }}
-        />
+        <>
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              backgroundImage: `radial-gradient(ellipse 88% 68% at ${shiftX}% 102%, rgba(${tokens.brilhoBase.corRgb}, ${brilhoBaseOp}) 0%, rgba(${tokens.brilhoBase.corRgb}, ${(brilhoBaseOp * 0.42).toFixed(3)}) 44%, rgba(27, 10, 12, 0) 76%)`,
+              pointerEvents: 'none',
+            }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              backgroundImage: `radial-gradient(ellipse 76% 58% at ${shiftX}% 54%, rgba(255, 165, 110, ${(0.08 + Math.sin(frame * 0.05) * 0.015).toFixed(3)}) 0%, rgba(120, 53, 28, 0.06) 46%, rgba(18, 6, 10, 0) 78%)`,
+              pointerEvents: 'none',
+            }}
+          />
+        </>
       ) : (
         <div
           style={{
@@ -1477,23 +1501,64 @@ const RenderizadorCenaMedidorProgresso: React.FC<{
     cena.medidor.duracaoBrilho,
   );
 
-  // Oscilação suave e limpa do medidor/ponteiro original ao longo dos marcos SEG -> TER -> QUA
+  // Ângulo contínuo do ponteiro animado: começa no verde (SEG), passa pelo amarelo (TER) e bate no vermelho (QUA)
   const m0 = cena.marcadores[0];
   const m1 = cena.marcadores[1];
   const m2 = cena.marcadores[2];
+  const degSeg = m0?.degAlvo ?? -28;
+  const degTer = m1?.degAlvo ?? 0;
+  const degQua = m2?.degAlvo ?? 28;
+  const inicioSeg = m0?.frameInicio ?? cena.medidor.frameReveal + 10;
+  const inicioTer = m1?.frameInicio ?? inicioSeg + 15;
+  const inicioQua = m2?.frameInicio ?? inicioTer + 16;
+
+  let degPonteiro = degSeg - 8;
+  if (frame < inicioTer - 6) {
+    degPonteiro = interpolate(
+      frame,
+      [cena.medidor.frameReveal, inicioSeg + 2],
+      [degSeg - 8, degSeg],
+      {...CHASSI_CLAMP, easing: Easing.out(Easing.cubic)},
+    );
+  } else if (frame < inicioQua - 5) {
+    degPonteiro = interpolate(
+      frame,
+      [inicioTer - 6, inicioTer + 2],
+      [degSeg, degTer],
+      {...CHASSI_CLAMP, easing: Easing.inOut(Easing.cubic)},
+    );
+  } else if (frame <= inicioQua + 4) {
+    degPonteiro = interpolate(
+      frame,
+      [inicioQua - 5, inicioQua, inicioQua + 4],
+      [degTer, degQua + 4.5, degQua + 1],
+      {...CHASSI_CLAMP, easing: Easing.out(Easing.cubic)},
+    );
+  } else {
+    degPonteiro =
+      degQua + 1 + Math.sin((frame - (inicioQua + 4)) * 0.85) * 1.35;
+  }
+
+  const corPonteiro = interpolateColors(
+    degPonteiro,
+    [degSeg, degTer, degQua],
+    [m0?.cor ?? '#10B981', m1?.cor ?? '#F59E0B', m2?.cor ?? '#EF4444'],
+  );
+
+  // Recoil leve do próprio medidor nos marcos + impacto rápido ao bater no QUA
   let medOscDeg = 0;
   let medKickScale = 1;
   if (m0 && frame >= m0.frameInicio) {
     medOscDeg += interpolate(
       frame,
       [m0.frameInicio, m0.frameInicio + 6, m0.frameInicio + 14],
-      [0, -2.4, -1.2],
+      [0, -1.6, -0.6],
       {...CHASSI_CLAMP, easing: Easing.out(Easing.cubic)},
     );
     medKickScale *= interpolate(
       frame,
       [m0.frameInicio, m0.frameInicio + 4, m0.frameInicio + 10],
-      [1, 1.022, 1],
+      [1, 1.018, 1],
       CHASSI_CLAMP,
     );
   }
@@ -1501,34 +1566,55 @@ const RenderizadorCenaMedidorProgresso: React.FC<{
     medOscDeg += interpolate(
       frame,
       [m1.frameInicio, m1.frameInicio + 6, m1.frameInicio + 14],
-      [0, 2.2, 1.4],
+      [0, 1.5, 0.8],
       {...CHASSI_CLAMP, easing: Easing.out(Easing.cubic)},
     );
     medKickScale *= interpolate(
       frame,
       [m1.frameInicio, m1.frameInicio + 4, m1.frameInicio + 10],
-      [1, 1.025, 1],
+      [1, 1.02, 1],
       CHASSI_CLAMP,
     );
   }
   if (m2 && frame >= m2.frameInicio) {
     medOscDeg += interpolate(
       frame,
-      [m2.frameInicio, m2.frameInicio + 5, m2.frameInicio + 12],
-      [0, 3.0, 2.0],
+      [m2.frameInicio, m2.frameInicio + 4, m2.frameInicio + 11],
+      [0, 2.8, 1.2],
       {...CHASSI_CLAMP, easing: Easing.out(Easing.cubic)},
     );
     medKickScale *= interpolate(
       frame,
-      [m2.frameInicio, m2.frameInicio + 4, m2.frameInicio + 10],
-      [1, 1.035, 1],
+      [m2.frameInicio, m2.frameInicio + 3, m2.frameInicio + 10],
+      [1, 1.045, 1],
       CHASSI_CLAMP,
     );
     if (m2.frameTremorApos !== undefined && frame > m2.frameTremorApos) {
       medOscDeg +=
-        Math.sin((frame - m2.frameTremorApos) * pulsoCfg.tremorPonteiroAlerta.freq) * 1.15;
+        Math.sin((frame - m2.frameTremorApos) * pulsoCfg.tremorPonteiroAlerta.freq) * 0.9;
     }
   }
+
+  // Shake leve local no momento em que o ponteiro bate no vermelho (QUA)
+  const quaImpactShake =
+    m2 && frame >= m2.frameInicio && frame < m2.frameInicio + 8
+      ? {
+          x:
+            Math.sin((frame - m2.frameInicio + 1) * 2.9) *
+            9 *
+            interpolate(frame, [m2.frameInicio, m2.frameInicio + 8], [1, 0], CHASSI_CLAMP),
+          y:
+            Math.cos((frame - m2.frameInicio + 1) * 3.4) *
+            7 *
+            interpolate(frame, [m2.frameInicio, m2.frameInicio + 8], [1, 0], CHASSI_CLAMP),
+        }
+      : {x: 0, y: 0};
+  const quaImpactFlashT = m2
+    ? interpolate(frame, [m2.frameInicio, m2.frameInicio + 12], [0, 1], CHASSI_CLAMP)
+    : 1;
+  const quaImpactEmAndamento = Boolean(
+    m2 && frame >= m2.frameInicio && frame <= m2.frameInicio + 12,
+  );
 
   const medW = cena.medidor.largura;
   const medH = Math.round((medW * cena.medidor.refAltura) / cena.medidor.refLargura);
@@ -1537,6 +1623,7 @@ const RenderizadorCenaMedidorProgresso: React.FC<{
   const medScaleGeom = medW / cena.medidor.refLargura;
   const medCx = largura / 2;
   const medCy = medTop + cena.medidor.cyOffset * medScaleGeom;
+  const rInner = cena.medidor.rInner * medScaleGeom;
   const rMid = cena.medidor.rMid * medScaleGeom;
   const rOuter = cena.medidor.rOuter * medScaleGeom;
 
@@ -1545,11 +1632,54 @@ const RenderizadorCenaMedidorProgresso: React.FC<{
     return {x: medCx + r * Math.sin(rad), y: medCy - r * Math.cos(rad)};
   };
 
+  // Geometria do ponteiro animado único percorrendo SEG (verde) -> TER (amarelo) -> QUA (vermelho)
+  const pontRad = (degPonteiro * Math.PI) / 180;
+  const pontNx = Math.sin(pontRad);
+  const pontNy = -Math.cos(pontRad);
+  const pontTx = Math.cos(pontRad);
+  const pontTy = Math.sin(pontRad);
+  const rBasePont = rInner - 20 * medScaleGeom;
+  const rTipPont = rOuter - 8 * medScaleGeom;
+  const pBasePont = {
+    x: medCx + pontNx * rBasePont,
+    y: medCy + pontNy * rBasePont + medFloatY,
+  };
+  const pTipPont = {
+    x: medCx + pontNx * rTipPont,
+    y: medCy + pontNy * rTipPont + medFloatY,
+  };
+  const pOmbroL = {x: pBasePont.x - pontTx * 13, y: pBasePont.y - pontTy * 13};
+  const pOmbroR = {x: pBasePont.x + pontTx * 13, y: pBasePont.y + pontTy * 13};
+  const pMidL = {
+    x: medCx + pontNx * (rMid + 22) - pontTx * 6,
+    y: medCy + pontNy * (rMid + 22) - pontTy * 6 + medFloatY,
+  };
+  const pMidR = {
+    x: medCx + pontNx * (rMid + 22) + pontTx * 6,
+    y: medCy + pontNy * (rMid + 22) + pontTy * 6 + medFloatY,
+  };
+  const ponteiroOp = interpolate(
+    frame,
+    [cena.medidor.frameReveal + 4, cena.medidor.frameReveal + 12],
+    [0, 1],
+    CHASSI_CLAMP,
+  );
+  const pontoImpactoQua = pontoArco(degQua, rMid);
+
   const fontSizeTitulo = cena.titulo.fontSize ?? 100;
   const fontSizeSub = cena.titulo.subtituloFontSize ?? 52;
 
   return (
-    <div style={{position: 'absolute', left: 0, top: 0, width: largura, height: splitY}}>
+    <div
+      style={{
+        position: 'absolute',
+        left: 0,
+        top: 0,
+        width: largura,
+        height: splitY,
+        transform: `translate(${quaImpactShake.x}px, ${quaImpactShake.y}px)`,
+      }}
+    >
       <div
         style={{
           position: 'absolute',
@@ -1776,6 +1906,54 @@ const RenderizadorCenaMedidorProgresso: React.FC<{
             </g>
           );
         })}
+
+        {/* Ponteiro animado único: começa no verde (SEG), passa pelo amarelo (TER) até bater no vermelho (QUA) */}
+        {ponteiroOp > 0.01 ? (
+          <g opacity={ponteiroOp}>
+            <polygon
+              points={`${pTipPont.x},${pTipPont.y + 5} ${pMidR.x},${pMidR.y + 5} ${pOmbroR.x},${pOmbroR.y + 5} ${pOmbroL.x},${pOmbroL.y + 5} ${pMidL.x},${pMidL.y + 5}`}
+              fill="rgba(15, 23, 42, 0.30)"
+            />
+            <polygon
+              points={`${pTipPont.x},${pTipPont.y} ${pMidR.x},${pMidR.y} ${pOmbroR.x},${pOmbroR.y} ${pOmbroL.x},${pOmbroL.y} ${pMidL.x},${pMidL.y}`}
+              fill="#0F172A"
+              stroke="#FFFFFF"
+              strokeWidth={2.5}
+              strokeLinejoin="round"
+            />
+            <line
+              x1={medCx + pontNx * (rBasePont + 14)}
+              y1={medCy + pontNy * (rBasePont + 14) + medFloatY}
+              x2={medCx + pontNx * (rTipPont - 10)}
+              y2={medCy + pontNy * (rTipPont - 10) + medFloatY}
+              stroke={corPonteiro}
+              strokeWidth={6.5}
+              strokeLinecap="round"
+            />
+            <circle
+              cx={pBasePont.x}
+              cy={pBasePont.y}
+              r={frame >= inicioQua ? 17 : 15}
+              fill="#FFFFFF"
+              stroke="#0F172A"
+              strokeWidth={4}
+            />
+            <circle cx={pBasePont.x} cy={pBasePont.y} r={7} fill={corPonteiro} />
+          </g>
+        ) : null}
+
+        {/* Onda de choque vermelha no arco ao bater no QUA */}
+        {quaImpactEmAndamento ? (
+          <circle
+            cx={pontoImpactoQua.x}
+            cy={pontoImpactoQua.y + medFloatY}
+            r={28 + quaImpactFlashT * 88}
+            fill="none"
+            stroke="#EF4444"
+            strokeWidth={4.5}
+            opacity={(1 - quaImpactFlashT) * 0.85}
+          />
+        ) : null}
       </svg>
 
       {/* Pílulas marcadoras */}
@@ -1809,6 +1987,14 @@ const RenderizadorCenaMedidorProgresso: React.FC<{
               pulsoCfg.haloAlerta.base,
             )
           : 0;
+        const flashQua = m.alerta
+          ? interpolate(
+              frame,
+              [m.frameInicio, m.frameInicio + 3, m.frameInicio + 12],
+              [0, 1, 0],
+              CHASSI_CLAMP,
+            )
+          : 0;
 
         return (
           <React.Fragment key={`tag-${m.rotulo}`}>
@@ -1818,13 +2004,13 @@ const RenderizadorCenaMedidorProgresso: React.FC<{
                   position: 'absolute',
                   left: m.x,
                   top: m.y,
-                  width: 250,
-                  height: 250,
+                  width: 280,
+                  height: 280,
                   borderRadius: '50%',
-                  transform: `translate(-50%, -50%) scale(${0.94 + pulsoHalo * 0.18})`,
-                  opacity: tagChegada.opacity * pulsoHalo,
+                  transform: `translate(-50%, -50%) scale(${0.96 + pulsoHalo * 0.22 + flashQua * 0.26})`,
+                  opacity: tagChegada.opacity * Math.min(1, pulsoHalo + flashQua * 0.45),
                   background:
-                    'radial-gradient(circle, rgba(239, 68, 68, 0.48) 0%, rgba(239, 68, 68, 0.16) 52%, transparent 74%)',
+                    'radial-gradient(circle, rgba(239, 68, 68, 0.62) 0%, rgba(239, 68, 68, 0.22) 52%, transparent 74%)',
                   pointerEvents: 'none',
                   zIndex: 3,
                 }}
@@ -1838,14 +2024,14 @@ const RenderizadorCenaMedidorProgresso: React.FC<{
                 width: 170,
                 height: 72,
                 opacity: tagChegada.opacity * (ativo || m.alerta ? 1 : 0.78),
-                transform: `translate(-50%, -50%) translateY(${tagChegada.y}px) scale(${tagChegada.scale * pulsoAlerta})`,
+                transform: `translate(-50%, -50%) translateY(${tagChegada.y}px) scale(${tagChegada.scale * pulsoAlerta * (1 + flashQua * 0.08)})`,
                 transformOrigin: '50% 100%',
                 zIndex: m.alerta ? 6 : ativo ? 6 : 5,
                 borderRadius: 16,
                 background: m.corFundo,
-                border: `2.5px solid ${m.corBorda}`,
+                border: `2.5px solid ${flashQua > 0.1 ? '#FECACA' : m.corBorda}`,
                 boxShadow: m.alerta
-                  ? '0 0 32px rgba(239, 68, 68, 0.56), 0 10px 22px rgba(15, 23, 42, 0.24)'
+                  ? `0 0 ${38 + Math.round(flashQua * 38)}px rgba(239, 68, 68, ${0.76 + flashQua * 0.24}), 0 0 ${14 + Math.round(flashQua * 20)}px rgba(255, 255, 255, ${0.25 + flashQua * 0.55}), 0 10px 22px rgba(15, 23, 42, 0.24)`
                   : ativo
                     ? `0 0 22px ${m.cor}55, 0 10px 22px rgba(15, 23, 42, 0.20)`
                     : '0 8px 16px rgba(15, 23, 42, 0.14)',
@@ -1853,16 +2039,30 @@ const RenderizadorCenaMedidorProgresso: React.FC<{
                 alignItems: 'center',
                 justifyContent: 'center',
                 boxSizing: 'border-box',
+                overflow: 'hidden',
               }}
             >
+              {flashQua > 0.02 ? (
+                <div
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    background:
+                      'radial-gradient(circle, rgba(255,255,255,0.75) 0%, rgba(254,202,202,0.35) 60%, transparent 100%)',
+                    opacity: flashQua * 0.65,
+                    pointerEvents: 'none',
+                  }}
+                />
+              ) : null}
               <span
                 style={{
+                  position: 'relative',
                   color: m.corTexto,
-                  fontFamily: CHASSI_FONT_INTER,
-                  fontSize: 48,
-                  fontWeight: 800,
+                  fontFamily: CHASSI_FONT_ANTON,
+                  fontSize: 50,
+                  fontWeight: 400,
                   lineHeight: 1,
-                  letterSpacing: 1,
+                  letterSpacing: 1.8,
                   whiteSpace: 'nowrap',
                 }}
               >
@@ -2094,6 +2294,7 @@ const RenderizadorCenaConfrontoDuplo: React.FC<{
     const isCheia = obj.estiloRotulo === 'cheia';
     const rotCfg = tema.pilulaRotulo;
     const corAcento = isCheia ? rotCfg.cheiaBorda : rotCfg.rasaBorda;
+    const usaInter = rotCfg.fontFamily === 'inter';
     return (
       <div
         style={{
@@ -2116,11 +2317,11 @@ const RenderizadorCenaConfrontoDuplo: React.FC<{
           borderBottom: `4px solid ${corAcento}`,
           boxShadow: rotCfg.sombra,
           color: isCheia ? rotCfg.cheiaTexto : rotCfg.rasaTexto,
-          fontFamily: CHASSI_FONT_INTER,
-          fontSize: 30,
-          fontWeight: 800,
+          fontFamily: usaInter ? CHASSI_FONT_INTER : CHASSI_FONT_ANTON,
+          fontSize: usaInter ? 30 : 34,
+          fontWeight: usaInter ? (rotCfg.fontWeight ?? 800) : 400,
           lineHeight: 1,
-          letterSpacing: 2.2,
+          letterSpacing: usaInter ? 2.2 : 2.0,
           textTransform: 'uppercase',
           whiteSpace: 'nowrap',
         }}
@@ -2702,6 +2903,238 @@ const RenderizadorCenaSemanaAcumulo: React.FC<{
   );
 };
 
+interface HudPilulaConfig {
+  readonly texto: string;
+  readonly corPonto: string;
+  readonly x: number;
+  readonly y: number;
+  readonly anchorX: number;
+  readonly anchorY: number;
+  readonly alvoX: number;
+  readonly alvoY: number;
+}
+
+const HudQuadroTecnico: React.FC<{
+  progresso: number;
+  corAcento: string;
+  pilulas: readonly HudPilulaConfig[];
+}> = ({progresso, corAcento, pilulas}) => {
+  // Quadro HUD confinado à zona segura do TikTok (x: 44..916, y: 444..912)
+  const left = 44;
+  const top = 444;
+  const width = 872;
+  const height = 468;
+  const bracketLen = 34;
+  const insetSnap = (1 - progresso) * 14;
+  const op = Math.min(1, progresso * 1.15);
+
+  const ticks = Array.from({length: 15}, (_, i) => i);
+
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left,
+        top,
+        width,
+        height,
+        opacity: op,
+        pointerEvents: 'none',
+        zIndex: 8,
+      }}
+    >
+      {/* Colchetes de mira (HUD brackets) nos 4 cantos */}
+      <div
+        style={{
+          position: 'absolute',
+          left: insetSnap,
+          top: insetSnap,
+          width: bracketLen,
+          height: bracketLen,
+          borderTop: `3.5px solid ${corAcento}`,
+          borderLeft: `3.5px solid ${corAcento}`,
+          borderTopLeftRadius: 6,
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          right: insetSnap,
+          top: insetSnap,
+          width: bracketLen,
+          height: bracketLen,
+          borderTop: `3.5px solid ${corAcento}`,
+          borderRight: `3.5px solid ${corAcento}`,
+          borderTopRightRadius: 6,
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          left: insetSnap,
+          bottom: insetSnap,
+          width: bracketLen,
+          height: bracketLen,
+          borderBottom: `3.5px solid ${corAcento}`,
+          borderLeft: `3.5px solid ${corAcento}`,
+          borderBottomLeftRadius: 6,
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          right: insetSnap,
+          bottom: insetSnap,
+          width: bracketLen,
+          height: bracketLen,
+          borderBottom: `3.5px solid ${corAcento}`,
+          borderRight: `3.5px solid ${corAcento}`,
+          borderBottomRightRadius: 6,
+        }}
+      />
+
+      {/* Réguas laterais sutis (esquerda e direita) */}
+      <div
+        style={{
+          position: 'absolute',
+          left: 12,
+          top: 54,
+          bottom: 54,
+          width: 14,
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          alignItems: 'flex-start',
+          opacity: 0.36,
+        }}
+      >
+        {ticks.map((i) => (
+          <div
+            key={`reg-l-${i}`}
+            style={{
+              width: i % 5 === 0 ? 14 : 7,
+              height: i % 5 === 0 ? 2 : 1.5,
+              borderRadius: 1,
+              backgroundColor: i % 5 === 0 ? corAcento : '#0F172A',
+            }}
+          />
+        ))}
+      </div>
+      <div
+        style={{
+          position: 'absolute',
+          right: 12,
+          top: 54,
+          bottom: 54,
+          width: 14,
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          alignItems: 'flex-end',
+          opacity: 0.36,
+        }}
+      >
+        {ticks.map((i) => (
+          <div
+            key={`reg-r-${i}`}
+            style={{
+              width: i % 5 === 0 ? 14 : 7,
+              height: i % 5 === 0 ? 2 : 1.5,
+              borderRadius: 1,
+              backgroundColor: i % 5 === 0 ? corAcento : '#0F172A',
+            }}
+          />
+        ))}
+      </div>
+
+      {/* Linhas pontilhadas conectando os cards de vidro aos objetos PNG */}
+      <svg
+        width={width}
+        height={height}
+        viewBox={`0 0 ${width} ${height}`}
+        style={{position: 'absolute', inset: 0, overflow: 'visible'}}
+      >
+        {pilulas.map((p, idx) => {
+          const ax = p.anchorX - left;
+          const ay = p.anchorY - top;
+          const tx = p.alvoX - left;
+          const ty = p.alvoY - top;
+          return (
+            <g key={`hud-line-${idx}`}>
+              <line
+                x1={ax}
+                y1={ay}
+                x2={tx}
+                y2={ty}
+                stroke={p.corPonto}
+                strokeWidth={2.5}
+                strokeDasharray="6 6"
+                strokeLinecap="round"
+              />
+              <circle
+                cx={tx}
+                cy={ty}
+                r={5.5}
+                fill={p.corPonto}
+                stroke="#FFFFFF"
+                strokeWidth={2}
+              />
+            </g>
+          );
+        })}
+      </svg>
+
+      {/* Cards/pílulas de vidro translúcido (backdrop-filter: blur) */}
+      {pilulas.map((p, idx) => (
+        <div
+          key={`hud-pill-${idx}`}
+          style={{
+            position: 'absolute',
+            left: p.x - left,
+            top: p.y - top,
+            padding: '10px 20px',
+            borderRadius: 14,
+            backgroundColor: 'rgba(255, 255, 255, 0.72)',
+            backdropFilter: 'blur(12px)',
+            WebkitBackdropFilter: 'blur(12px)',
+            border: '1.5px solid rgba(255, 255, 255, 0.94)',
+            borderLeft: `4.5px solid ${p.corPonto}`,
+            boxShadow:
+              '0 12px 26px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.88)',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 10,
+            whiteSpace: 'nowrap',
+          }}
+        >
+          <span
+            style={{
+              width: 10,
+              height: 10,
+              borderRadius: '50%',
+              backgroundColor: p.corPonto,
+              boxShadow: `0 0 8px ${p.corPonto}`,
+              flexShrink: 0,
+            }}
+          />
+          <span
+            style={{
+              fontFamily: CHASSI_FONT_ANTON,
+              fontSize: 28,
+              fontWeight: 400,
+              lineHeight: 1,
+              letterSpacing: 1.4,
+              color: '#0F172A',
+            }}
+          >
+            {p.texto}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+};
+
 const RenderizadorCenaDoisTemposFoco: React.FC<{
   frame: number;
   cena: CenaDoisTemposFocoConfig;
@@ -2769,8 +3202,12 @@ const RenderizadorCenaDoisTemposFoco: React.FC<{
     : Math.max(4, Math.round(progressoContador * valorExato));
 
   const tam1 = t1.tamanho ?? 700;
-  const batH = Math.round(tam1 * 0.61);
+  const tam1Escalado = Math.round(tam1 * 1.18);
+  const batH = Math.round(tam1Escalado * 0.61);
   const tam2 = t2.tamanho ?? 420;
+  const tam2Escalado = Math.round(tam2 * 1.18);
+  const hudProg1 = interpolate(frame, [t1.inicio, t1.inicio + 10], [0, 1], CHASSI_CLAMP);
+  const hudProg2 = interpolate(frame, [t2.inicio, t2.inicio + 10], [0, 1], CHASSI_CLAMP);
 
   return (
     <div style={{position: 'absolute', left: 0, top: 0, width: largura, height: splitY}}>
@@ -2823,9 +3260,9 @@ const RenderizadorCenaDoisTemposFoco: React.FC<{
           <div
             style={{
               position: 'absolute',
-              left: '50%',
-              top: 842,
-              width: Math.round(tam1 * 0.72),
+              left: 484,
+              top: 858,
+              width: Math.round(tam1Escalado * 0.72),
               height: 40,
               borderRadius: '50%',
               transform: `translateX(${-50 + t1Tilt * 0.8}%)`,
@@ -2836,13 +3273,13 @@ const RenderizadorCenaDoisTemposFoco: React.FC<{
             }}
           />
 
-          {/* Bateria vazia grande (700px padrão celular) em caixa fixa sem distorção */}
+          {/* Bateria vazia ampliada (+~20%) sem alterar o PNG original */}
           <div
             style={{
               position: 'absolute',
-              left: 540,
-              top: 648,
-              width: tam1,
+              left: 484,
+              top: 678,
+              width: tam1Escalado,
               height: batH + 34,
               opacity: t1Bat.opacity,
               transform: `translate(-50%, -50%) translateY(${t1Bat.y + t1ExitY}px) rotate(${t1Tilt}deg) scale(${t1Bat.scale * t1ScaleDrain})`,
@@ -2855,7 +3292,7 @@ const RenderizadorCenaDoisTemposFoco: React.FC<{
           >
             <CaixaCentralPngChassi
               src={t1.src}
-              largura={tam1}
+              largura={tam1Escalado}
               altura={batH}
               imgStyle={{
                 filter: 'drop-shadow(0 16px 24px rgba(15, 23, 42, 0.24))',
@@ -2863,8 +3300,8 @@ const RenderizadorCenaDoisTemposFoco: React.FC<{
             />
             <div
               style={{
-                marginTop: 14,
-                width: 260,
+                marginTop: 10,
+                width: 280,
                 height: 14,
                 borderRadius: 999,
                 backgroundColor: 'rgba(15, 23, 42, 0.14)',
@@ -2882,6 +3319,23 @@ const RenderizadorCenaDoisTemposFoco: React.FC<{
               />
             </div>
           </div>
+
+          <HudQuadroTecnico
+            progresso={hudProg1}
+            corAcento="rgba(239, 68, 68, 0.82)"
+            pilulas={[
+              {
+                texto: '5% CRÍTICO',
+                corPonto: '#EF4444',
+                x: 78,
+                y: 462,
+                anchorX: 184,
+                anchorY: 514,
+                alvoX: 248,
+                alvoY: 642,
+              },
+            ]}
+          />
         </div>
       ) : (
         <div style={{position: 'absolute', inset: 0}}>
@@ -2928,6 +3382,8 @@ const RenderizadorCenaDoisTemposFoco: React.FC<{
                     position: 'relative',
                     display: 'inline-block',
                     whiteSpace: 'nowrap',
+                    fontFamily: CHASSI_FONT_ANTON,
+                    fontWeight: 400,
                     lineHeight: 1.08,
                     color: '#059669',
                     textShadow: '0 4px 14px rgba(5, 150, 105, 0.18)',
@@ -2939,14 +3395,14 @@ const RenderizadorCenaDoisTemposFoco: React.FC<{
             ) : null}
           </div>
 
-          {/* Palco limpo da mira_verde.png (420px) + contador numérico acelerado */}
+          {/* Palco limpo da mira_verde.png (+20% escala) + contador numérico acelerado */}
           <div
             style={{
               position: 'absolute',
-              left: 540,
-              top: 670,
-              width: tam2,
-              height: tam2,
+              left: 488,
+              top: 676,
+              width: tam2Escalado,
+              height: tam2Escalado,
               transform: 'translate(-50%, -50%)',
               display: 'flex',
               alignItems: 'center',
@@ -2958,8 +3414,8 @@ const RenderizadorCenaDoisTemposFoco: React.FC<{
               style={{
                 position: 'absolute',
                 left: '50%',
-                top: Math.round(tam2 * 0.92),
-                width: Math.round(tam2 * 0.68),
+                top: Math.round(tam2Escalado * 0.92),
+                width: Math.round(tam2Escalado * 0.68),
                 height: 36,
                 borderRadius: '50%',
                 transform: 'translateX(-50%)',
@@ -2974,8 +3430,8 @@ const RenderizadorCenaDoisTemposFoco: React.FC<{
             <div
               style={{
                 position: 'absolute',
-                width: Math.round(tam2 * 1.1),
-                height: Math.round(tam2 * 1.1),
+                width: Math.round(tam2Escalado * 1.1),
+                height: Math.round(tam2Escalado * 1.1),
                 borderRadius: '50%',
                 background:
                   'radial-gradient(circle, rgba(16, 185, 129, 0.14) 0%, rgba(16, 185, 129, 0.04) 50%, transparent 74%)',
@@ -2988,8 +3444,8 @@ const RenderizadorCenaDoisTemposFoco: React.FC<{
             {/* Caixa central fixa para mira_verde.png sem distorção */}
             <CaixaCentralPngChassi
               src={t2.src}
-              largura={tam2}
-              altura={tam2}
+              largura={tam2Escalado}
+              altura={tam2Escalado}
               style={{
                 opacity: t2Mira.opacity,
                 transform: `rotate(${miraRot}deg) scale(${t2Mira.scale * travaSnap * miraPulso})`,
@@ -3048,6 +3504,33 @@ const RenderizadorCenaDoisTemposFoco: React.FC<{
               </span>
             </div>
           </div>
+
+          <HudQuadroTecnico
+            progresso={hudProg2}
+            corAcento="rgba(16, 185, 129, 0.84)"
+            pilulas={[
+              {
+                texto: '0.1g PRECISÃO',
+                corPonto: '#10B981',
+                x: 76,
+                y: 486,
+                anchorX: 250,
+                anchorY: 532,
+                alvoX: 334,
+                alvoY: 584,
+              },
+              {
+                texto: 'DADO EXATO',
+                corPonto: '#059669',
+                x: 682,
+                y: 798,
+                anchorX: 682,
+                anchorY: 824,
+                alvoX: 626,
+                alvoY: 774,
+              },
+            ]}
+          />
         </div>
       )}
     </div>
@@ -3059,7 +3542,7 @@ const RenderizadorCenaCtaFechamento: React.FC<{
   cena: CenaCtaFechamentoConfig;
   palcos: PalcosConfig;
 }> = ({frame, cena, palcos}) => {
-  const {largura, splitY, safeZoneTopo} = CHASSI_DIMENSOES;
+  const {largura, splitY} = CHASSI_DIMENSOES;
   const tema = palcos.cta_escuro;
   const presets = MOVIMENTOS_V6_PRESETS;
   const chegada = calcularChegadaVertical(frame, cena.inicio, presets.chegadaVerticalPilula);
@@ -3081,16 +3564,58 @@ const RenderizadorCenaCtaFechamento: React.FC<{
         top: 0,
         width: largura,
         height: splitY,
-        paddingTop: safeZoneTopo.yMin,
-        paddingBottom: splitY - safeZoneTopo.yMax,
+        paddingTop: 215,
+        paddingBottom: 195,
         boxSizing: 'border-box',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 28,
+        gap: 22,
       }}
     >
+      {/* Pílula técnica discreta acima do título para equilibrar o espaço vazio do topo */}
+      <div
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 10,
+          padding: '8px 22px',
+          borderRadius: 999,
+          backgroundColor: 'rgba(255, 255, 255, 0.06)',
+          backdropFilter: 'blur(8px)',
+          WebkitBackdropFilter: 'blur(8px)',
+          border: '1px solid rgba(255, 255, 255, 0.18)',
+          boxShadow: '0 8px 20px rgba(0, 0, 0, 0.28)',
+          opacity: chegada.opacity,
+          transform: `translateY(${chegada.y}px)`,
+        }}
+      >
+        <span
+          style={{
+            width: 8,
+            height: 8,
+            borderRadius: '50%',
+            backgroundColor: '#10B981',
+            boxShadow: '0 0 8px rgba(16, 185, 129, 0.85)',
+            flexShrink: 0,
+          }}
+        />
+        <span
+          style={{
+            fontFamily: CHASSI_FONT_INTER,
+            fontSize: 21,
+            fontWeight: 700,
+            letterSpacing: 2.6,
+            color: '#F5F4F0',
+            textTransform: 'uppercase',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          PRECISÃO REAL • 0.1G
+        </span>
+      </div>
+
       <div
         style={{
           display: 'flex',
@@ -3712,8 +4237,8 @@ const CtaSetaOverlay: React.FC<{
 
   // Curva Bézier quadrática saindo abaixo do bloco #FF6A00 (700px) e cruzando a 50/50
   // direto para x=150, y=1500 (carrinho laranja no canto inferior esquerdo).
-  const p0 = {x: 360, y: 786};
-  const p1 = {x: 205, y: 1135};
+  const p0 = {x: 360, y: 706};
+  const p1 = {x: 205, y: 1100};
   const p2 = {x: 150, y: 1500};
 
   const tDesenho = interpolate(local, [0, 18], [0, 1], {
@@ -3991,7 +4516,8 @@ export const ChassiRaioX: React.FC<ChassiRaioXProps> = ({config, palcoTema}) => 
       }}
     >
       <style>
-        {`@font-face {font-family: 'Inter'; src: url('${staticFile('fonts/Inter-Regular.ttf')}') format('truetype'); font-weight: 400;}` +
+        {`@font-face {font-family: 'Anton'; src: url('${staticFile('fonts/Anton.ttf')}') format('truetype'); font-weight: 400;}` +
+          `@font-face {font-family: 'Inter'; src: url('${staticFile('fonts/Inter-Regular.ttf')}') format('truetype'); font-weight: 400;}` +
           `@font-face {font-family: 'Inter'; src: url('${staticFile('fonts/Inter-SemiBold.ttf')}') format('truetype'); font-weight: 600;}` +
           `@font-face {font-family: 'Inter'; src: url('${staticFile('fonts/Inter-ExtraBold.ttf')}') format('truetype'); font-weight: 800;}`}
       </style>
@@ -4015,13 +4541,13 @@ export const ChassiRaioX: React.FC<ChassiRaioXProps> = ({config, palcoTema}) => 
             overflow: 'hidden',
           }}
         >
-          {/* Fundo vivo único do template (Cenas 1-5 claro | CTA escuro) */}
+          {/* Fundo vivo único do template (Cenas 1-5 claro | CTA idêntico ao fundo do gancho) */}
           {emCortinaInicial && cenaPosCortina?.palco === 'palco_claro' ? (
             <FundoTemplateVivo frame={frame} variante="claro" />
           ) : palcoAtivo === 'palco_claro' ? (
             <FundoTemplateVivo frame={frame} variante="claro" />
           ) : palcoAtivo === 'cta_escuro' ? (
-            <FundoTemplateVivo frame={frame} variante="escuro" />
+            <PalcoGanchoEscuro frame={frame} palcos={palcos} />
           ) : null}
 
           {/* Conteúdo das cenas além do gancho */}
@@ -4044,7 +4570,7 @@ export const ChassiRaioX: React.FC<ChassiRaioXProps> = ({config, palcoTema}) => 
               {cenaGancho.palco === 'gancho_escuro' ? (
                 <PalcoGanchoEscuro frame={frame} palcos={palcos} />
               ) : cenaGancho.palco === 'cta_escuro' ? (
-                <FundoTemplateVivo frame={frame} variante="escuro" />
+                <PalcoGanchoEscuro frame={frame} palcos={palcos} />
               ) : (
                 <FundoTemplateVivo frame={frame} variante="claro" />
               )}

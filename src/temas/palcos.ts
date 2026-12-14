@@ -363,7 +363,14 @@ export const PALCOS_POR_TEMA: Record<PalcoTema, PalcosConfig> = {
         miraAlerta: '#EF4444',
       },
     },
-    cta_escuro: CTA_ESCURO_BASE,
+    cta_escuro: {
+      ...CTA_ESCURO_BASE,
+      fundoBase: '#12060A',
+      gradienteBase: 'linear-gradient(180deg, #12060A 0%, #1B0A0C 100%)',
+      vinhetaBorda:
+        'radial-gradient(ellipse 84% 78% at 50% 50%, transparent 40%, rgba(8, 3, 5, 0.68) 100%)',
+      subtituloCor: '#E7E5E4',
+    },
     barraRaioX: BARRA_RAIO_X_BASE,
   },
 
@@ -438,7 +445,14 @@ export const PALCOS_POR_TEMA: Record<PalcoTema, PalcosConfig> = {
         miraAlerta: '#EF4444',
       },
     },
-    cta_escuro: CTA_ESCURO_BASE,
+    cta_escuro: {
+      ...CTA_ESCURO_BASE,
+      fundoBase: '#12060A',
+      gradienteBase: 'linear-gradient(180deg, #12060A 0%, #1B0A0C 100%)',
+      vinhetaBorda:
+        'radial-gradient(ellipse 84% 78% at 50% 50%, transparent 40%, rgba(8, 3, 5, 0.68) 100%)',
+      subtituloCor: '#E7E5E4',
+    },
     barraRaioX: BARRA_RAIO_X_BASE,
   },
 
@@ -459,7 +473,10 @@ export const PALCOS_POR_TEMA: Record<PalcoTema, PalcosConfig> = {
         'radial-gradient(ellipse 84% 78% at 50% 50%, transparent 40%, rgba(8, 3, 5, 0.68) 100%)',
       gradePerspectiva: {
         ...GANCHO_ESCURO_BASE.gradePerspectiva,
-        ativo: false,
+        ativo: true,
+        corRgb: '235, 210, 195',
+        opacidadeMenor: 0.055,
+        opacidadeMaior: 0.11,
       },
       display: {
         chassiGradiente:
@@ -582,8 +599,8 @@ export const PALCOS_POR_TEMA: Record<PalcoTema, PalcosConfig> = {
         sombra: '0 6px 16px rgba(15, 23, 42, 0.09)',
         largura: 176,
         altura: 58,
-        fontFamily: 'inter',
-        fontWeight: 800,
+        fontFamily: 'anton',
+        fontWeight: 400,
       },
       miraOlho: {
         anelExterno: 'rgba(37, 99, 235, 0.34)',
@@ -593,7 +610,14 @@ export const PALCOS_POR_TEMA: Record<PalcoTema, PalcosConfig> = {
         miraAlerta: '#EF4444',
       },
     },
-    cta_escuro: CTA_ESCURO_BASE,
+    cta_escuro: {
+      ...CTA_ESCURO_BASE,
+      fundoBase: '#12060A',
+      gradienteBase: 'linear-gradient(180deg, #12060A 0%, #1B0A0C 100%)',
+      vinhetaBorda:
+        'radial-gradient(ellipse 84% 78% at 50% 50%, transparent 40%, rgba(8, 3, 5, 0.68) 100%)',
+      subtituloCor: '#E7E5E4',
+    },
     barraRaioX: BARRA_RAIO_X_BASE,
   },
 };

@@ -147,7 +147,7 @@ export const CENAS_BALANCA_01: readonly CenaConfig[] = [
       top: 262,
     },
     medidor: {
-      src: A.medidorVariacao,
+      src: 'assets/balanca/medidor.png',
       largura: 920,
       refLargura: 773,
       refAltura: 257,
