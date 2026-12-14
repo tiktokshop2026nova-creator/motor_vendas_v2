@@ -28,6 +28,12 @@ export interface PalcoGanchoEscuroTokens {
     readonly corRgb: string;
     readonly nevoaSecundariaRgb?: string;
     readonly opacidade: number;
+    readonly nevoaEsquerdaRgb?: string;
+    readonly nevoaEsquerdaSecundariaRgb?: string;
+    readonly opacidadeEsquerda?: number;
+    readonly nevoaDireitaRgb?: string;
+    readonly nevoaDireitaSecundariaRgb?: string;
+    readonly opacidadeDireita?: number;
   };
   readonly vinhetaBorda: string;
   readonly gradePerspectiva: {
@@ -201,6 +207,7 @@ export interface PalcosConfig {
     readonly borda: string;
     readonly sombra: string;
     readonly preenchimentoGradiente: string;
+    readonly destaqueGradiente?: string;
     readonly fileteCor: string;
     readonly fileteGlow: string;
     readonly capsulaFundo: string;
@@ -279,16 +286,18 @@ const CTA_ESCURO_BASE: PalcoCtaEscuroTokens = {
 
 const BARRA_RAIO_X_BASE = {
   fundo: '#070D1F',
-  borda: '2px solid rgba(56, 189, 248, 0.42)',
-  sombra: '0 10px 28px rgba(4, 7, 16, 0.65), 0 0 22px rgba(37, 99, 235, 0.26)',
+  borda: '2px solid rgba(6, 182, 212, 0.46)',
+  sombra: '0 10px 28px rgba(4, 7, 16, 0.65), 0 0 24px rgba(6, 182, 212, 0.28)',
   preenchimentoGradiente:
-    'linear-gradient(90deg, rgba(37, 99, 235, 0.58) 0%, rgba(37, 99, 235, 0.84) 60%, rgba(56, 189, 248, 0.94) 100%)',
-  fileteCor: '#BAE6FD',
-  fileteGlow: '0 0 12px #38BDF8',
+    'linear-gradient(90deg, #06B6D4 0%, #1D4ED8 100%)',
+  destaqueGradiente:
+    'linear-gradient(90deg, #06B6D4 0%, #1D4ED8 100%)',
+  fileteCor: '#A5F3FC',
+  fileteGlow: '0 0 12px #06B6D4',
   capsulaFundo: 'rgba(7, 13, 31, 0.94)',
-  capsulaBorda: '1.5px solid rgba(56, 189, 248, 0.42)',
+  capsulaBorda: '1.5px solid rgba(6, 182, 212, 0.46)',
   capsulaTexto: '#F8FAFC',
-  pontoCor: '#38BDF8',
+  pontoCor: '#06B6D4',
   fontSizeMinPx: 30,
 } as const;
 
@@ -463,13 +472,19 @@ export const PALCOS_POR_TEMA: Record<PalcoTema, PalcosConfig> = {
       ...GANCHO_ESCURO_BASE,
       fundoBase: '#121417',
       gradienteBase: 'linear-gradient(180deg, #121417 0%, #0C1018 100%)',
-      holofoteCentro: '#1D4ED8',
-      holofoteRgb: '29, 78, 216',
+      holofoteCentro: '#0891B2',
+      holofoteRgb: '8, 145, 178',
       brilhoBase: {
         ativo: true,
         corRgb: '29, 78, 216',
         nevoaSecundariaRgb: '10, 54, 157',
         opacidade: 0.54,
+        nevoaEsquerdaRgb: '6, 182, 212',
+        nevoaEsquerdaSecundariaRgb: '8, 145, 178',
+        opacidadeEsquerda: 0.34,
+        nevoaDireitaRgb: '29, 78, 216',
+        nevoaDireitaSecundariaRgb: '10, 54, 157',
+        opacidadeDireita: 0.48,
       },
       vinhetaBorda:
         'radial-gradient(ellipse 84% 78% at 50% 50%, transparent 40%, rgba(6, 10, 18, 0.68) 100%)',

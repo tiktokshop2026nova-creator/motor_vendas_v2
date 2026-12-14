@@ -1241,9 +1241,17 @@ const PalcoGanchoEscuro: React.FC<{frame: number; palcos: PalcosConfig}> = ({fra
   const derivaPlano = ((frame * (grid.derivaPxPorSegundo / 30)) / 0.46) % celula4;
   const shiftX = 50 + Math.sin(frame * 0.03) * 2.2;
   const respiraCentro = 0.88 + Math.sin(frame * 0.06) * 0.08;
-  const brilhoBaseOp = tokens.brilhoBase
-    ? tokens.brilhoBase.opacidade + Math.sin(frame * 0.06) * 0.04
-    : 0;
+  const shiftEsqX = 18 + Math.sin(frame * 0.03) * 2.4;
+  const shiftDirX = 82 - Math.sin(frame * 0.03) * 2.4;
+  const esqRgb = tokens.brilhoBase?.nevoaEsquerdaRgb ?? '6, 182, 212';
+  const esqSecRgb = tokens.brilhoBase?.nevoaEsquerdaSecundariaRgb ?? '8, 145, 178';
+  const dirRgb = tokens.brilhoBase?.nevoaDireitaRgb ?? tokens.brilhoBase?.corRgb ?? '29, 78, 216';
+  const dirSecRgb =
+    tokens.brilhoBase?.nevoaDireitaSecundariaRgb ??
+    tokens.brilhoBase?.nevoaSecundariaRgb ??
+    '10, 54, 157';
+  const opEsq = (tokens.brilhoBase?.opacidadeEsquerda ?? 0.34) + Math.sin(frame * 0.05) * 0.03;
+  const opDir = (tokens.brilhoBase?.opacidadeDireita ?? 0.48) + Math.cos(frame * 0.05) * 0.03;
 
   return (
     <div
@@ -1255,14 +1263,17 @@ const PalcoGanchoEscuro: React.FC<{frame: number; palcos: PalcosConfig}> = ({fra
         overflow: 'hidden',
       }}
     >
-      {/* Brilho radial e névoa atmosférica azul elétrico (tema claroColorido) ou holofote grafite */}
+      {/* Névoa dual atmosférica: ciano-turquesa à esquerda (#06B6D4 / #0891B2) e azul elétrico à direita (#1D4ED8 / #0A369D) */}
       {tokens.brilhoBase?.ativo ? (
         <>
           <div
             style={{
               position: 'absolute',
               inset: 0,
-              backgroundImage: `radial-gradient(ellipse 88% 68% at ${shiftX}% 102%, rgba(${tokens.brilhoBase.corRgb}, ${brilhoBaseOp}) 0%, rgba(${tokens.brilhoBase.nevoaSecundariaRgb ?? '10, 54, 157'}, ${(brilhoBaseOp * 0.56).toFixed(3)}) 44%, rgba(18, 20, 23, 0) 76%)`,
+              backgroundImage: [
+                `radial-gradient(ellipse 68% 72% at ${shiftEsqX}% 60%, rgba(${esqRgb}, ${opEsq.toFixed(3)}) 0%, rgba(${esqSecRgb}, ${(opEsq * 0.62).toFixed(3)}) 40%, rgba(18, 20, 23, 0) 76%)`,
+                `radial-gradient(ellipse 62% 54% at 24% 100%, rgba(${esqSecRgb}, ${(opEsq * 0.95).toFixed(3)}) 0%, rgba(${esqRgb}, ${(opEsq * 0.42).toFixed(3)}) 44%, rgba(18, 20, 23, 0) 76%)`,
+              ].join(', '),
               pointerEvents: 'none',
             }}
           />
@@ -1270,7 +1281,10 @@ const PalcoGanchoEscuro: React.FC<{frame: number; palcos: PalcosConfig}> = ({fra
             style={{
               position: 'absolute',
               inset: 0,
-              backgroundImage: `radial-gradient(ellipse 76% 58% at ${shiftX}% 54%, rgba(${tokens.brilhoBase.corRgb}, ${(0.18 + Math.sin(frame * 0.05) * 0.025).toFixed(3)}) 0%, rgba(${tokens.brilhoBase.nevoaSecundariaRgb ?? '10, 54, 157'}, 0.14) 46%, rgba(18, 20, 23, 0) 78%)`,
+              backgroundImage: [
+                `radial-gradient(ellipse 68% 72% at ${shiftDirX}% 60%, rgba(${dirRgb}, ${opDir.toFixed(3)}) 0%, rgba(${dirSecRgb}, ${(opDir * 0.64).toFixed(3)}) 40%, rgba(18, 20, 23, 0) 76%)`,
+                `radial-gradient(ellipse 62% 54% at 76% 100%, rgba(${dirRgb}, ${(opDir * 0.96).toFixed(3)}) 0%, rgba(${dirSecRgb}, ${(opDir * 0.52).toFixed(3)}) 44%, rgba(18, 20, 23, 0) 76%)`,
+              ].join(', '),
               pointerEvents: 'none',
             }}
           />
@@ -4608,7 +4622,7 @@ const BarraRaioXGlobal: React.FC<{
           width: `${pct}%`,
           minWidth: pct > 0 ? 8 : 0,
           background: tokens.preenchimentoGradiente,
-          boxShadow: '0 0 18px rgba(56, 189, 248, 0.48)',
+          boxShadow: '0 0 18px rgba(6, 182, 212, 0.44)',
         }}
       >
         <div
@@ -4631,7 +4645,7 @@ const BarraRaioXGlobal: React.FC<{
           display: 'flex',
           alignItems: 'center',
           gap: 12,
-          padding: '5px 26px',
+          padding: '4px 24px',
           borderRadius: 999,
           backgroundColor: tokens.capsulaFundo,
           border: tokens.capsulaBorda,
@@ -4640,7 +4654,7 @@ const BarraRaioXGlobal: React.FC<{
           fontFamily: CHASSI_FONT_INTER,
           fontSize: Math.max(30, tokens.fontSizeMinPx),
           fontWeight: 800,
-          lineHeight: 1.08,
+          lineHeight: 1.05,
           letterSpacing: 2.2,
           fontVariantNumeric: 'tabular-nums',
           whiteSpace: 'nowrap',
@@ -4653,11 +4667,25 @@ const BarraRaioXGlobal: React.FC<{
             borderRadius: '50%',
             backgroundColor: tokens.pontoCor,
             opacity: brilhoPonto,
-            boxShadow: `0 0 12px rgba(56, 189, 248, ${brilhoPonto})`,
+            boxShadow: `0 0 12px rgba(6, 182, 212, ${brilhoPonto})`,
             flexShrink: 0,
           }}
         />
-        <span>RAIO-X | {pctTexto}%</span>
+        <span
+          style={{
+            display: 'inline-block',
+            padding: '2px 14px',
+            borderRadius: 999,
+            background:
+              tokens.destaqueGradiente ?? 'linear-gradient(90deg, #06B6D4 0%, #1D4ED8 100%)',
+            color: '#FFFFFF',
+            boxShadow: '0 0 14px rgba(6, 182, 212, 0.36)',
+          }}
+        >
+          RAIO-X
+        </span>
+        <span style={{color: 'rgba(148, 163, 184, 0.72)'}}>|</span>
+        <span>{pctTexto}%</span>
       </div>
     </div>
   );

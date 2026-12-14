@@ -30,6 +30,7 @@ import {
 } from './layouts/ChassiRaioX';
 import {PRODUTO_BALANCA} from './produtos/balanca';
 import {PRODUTO_BALANCA_01} from './produtos/balanca_01/dados';
+import {Balanca01Composicao} from './produtos/balanca_01/Balanca01Composicao';
 
 const FPS = 30;
 const WIDTH = 1080;
@@ -310,7 +311,7 @@ export const RemotionRoot: React.FC = () => (
     />
     <Composition
       id="Balanca01"
-      component={ChassiRaioX}
+      component={Balanca01Composicao}
       durationInFrames={PRODUTO_BALANCA_01.duracaoTotalFrames}
       fps={PRODUTO_BALANCA_01.fps ?? FPS}
       width={WIDTH}

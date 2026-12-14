@@ -54,6 +54,7 @@ Sempre que o usuário pedir uma copy (ex.: *"Faz uma locução de \[Produto\] + 
   7. **CTA (26–34s):** Único, seco e direto para o carrinho laranja.
 * **Travas de Compliance (INVIOLÁVEIS):**
   * Proibido: palavras de emagrecimento/saúde (*"dieta"*, *"emagrecer"*, *"secar"*), promessas absolutas (*"100% garantido"*, *"em 3 segundos"*), preços, diminutivos (*"balancinha"*, *"achadinho"*) ou acusações diretas (*"você come errado"*).
+  * **Copy 100% Filmável:** É PROIBIDO gerar falas que exijam números exatos ou medições difíceis de replicar na gravação real de bancada (ex.: *"de 38g cai para 20g"*). A locução sobre takes reais deve descrever apenas ações simples e universais (apoiar, apertar, encaixar, mostrar o resultado). Números específicos de exemplo só são permitidos nos gráficos da metade superior (Remotion).
 * **Entrega inicial:** Sempre apresentar 3 opções de gancho (Paradoxo, Ilusão de Controle, Erro Silencioso) + copy completa usando o mais forte.
 
 ---
