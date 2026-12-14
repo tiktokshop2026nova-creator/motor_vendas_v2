@@ -26,6 +26,7 @@ export interface PalcoGanchoEscuroTokens {
   readonly brilhoBase?: {
     readonly ativo: boolean;
     readonly corRgb: string;
+    readonly nevoaSecundariaRgb?: string;
     readonly opacidade: number;
   };
   readonly vinhetaBorda: string;
@@ -365,10 +366,10 @@ export const PALCOS_POR_TEMA: Record<PalcoTema, PalcosConfig> = {
     },
     cta_escuro: {
       ...CTA_ESCURO_BASE,
-      fundoBase: '#12060A',
-      gradienteBase: 'linear-gradient(180deg, #12060A 0%, #1B0A0C 100%)',
+      fundoBase: '#121417',
+      gradienteBase: 'linear-gradient(180deg, #121417 0%, #0C1018 100%)',
       vinhetaBorda:
-        'radial-gradient(ellipse 84% 78% at 50% 50%, transparent 40%, rgba(8, 3, 5, 0.68) 100%)',
+        'radial-gradient(ellipse 84% 78% at 50% 50%, transparent 40%, rgba(6, 10, 18, 0.68) 100%)',
       subtituloCor: '#E7E5E4',
     },
     barraRaioX: BARRA_RAIO_X_BASE,
@@ -447,10 +448,10 @@ export const PALCOS_POR_TEMA: Record<PalcoTema, PalcosConfig> = {
     },
     cta_escuro: {
       ...CTA_ESCURO_BASE,
-      fundoBase: '#12060A',
-      gradienteBase: 'linear-gradient(180deg, #12060A 0%, #1B0A0C 100%)',
+      fundoBase: '#121417',
+      gradienteBase: 'linear-gradient(180deg, #121417 0%, #0C1018 100%)',
       vinhetaBorda:
-        'radial-gradient(ellipse 84% 78% at 50% 50%, transparent 40%, rgba(8, 3, 5, 0.68) 100%)',
+        'radial-gradient(ellipse 84% 78% at 50% 50%, transparent 40%, rgba(6, 10, 18, 0.68) 100%)',
       subtituloCor: '#E7E5E4',
     },
     barraRaioX: BARRA_RAIO_X_BASE,
@@ -460,23 +461,24 @@ export const PALCOS_POR_TEMA: Record<PalcoTema, PalcosConfig> = {
     tema: 'claroColorido',
     gancho_escuro: {
       ...GANCHO_ESCURO_BASE,
-      fundoBase: '#12060A',
-      gradienteBase: 'linear-gradient(180deg, #12060A 0%, #1B0A0C 100%)',
-      holofoteCentro: '#FF5A1F',
-      holofoteRgb: '255, 90, 31',
+      fundoBase: '#121417',
+      gradienteBase: 'linear-gradient(180deg, #121417 0%, #0C1018 100%)',
+      holofoteCentro: '#1D4ED8',
+      holofoteRgb: '29, 78, 216',
       brilhoBase: {
         ativo: true,
-        corRgb: '255, 90, 31',
-        opacidade: 0.45,
+        corRgb: '29, 78, 216',
+        nevoaSecundariaRgb: '10, 54, 157',
+        opacidade: 0.54,
       },
       vinhetaBorda:
-        'radial-gradient(ellipse 84% 78% at 50% 50%, transparent 40%, rgba(8, 3, 5, 0.68) 100%)',
+        'radial-gradient(ellipse 84% 78% at 50% 50%, transparent 40%, rgba(6, 10, 18, 0.68) 100%)',
       gradePerspectiva: {
         ...GANCHO_ESCURO_BASE.gradePerspectiva,
         ativo: true,
-        corRgb: '235, 210, 195',
-        opacidadeMenor: 0.055,
-        opacidadeMaior: 0.11,
+        corRgb: '148, 183, 255',
+        opacidadeMenor: 0.06,
+        opacidadeMaior: 0.12,
       },
       display: {
         chassiGradiente:
@@ -612,10 +614,10 @@ export const PALCOS_POR_TEMA: Record<PalcoTema, PalcosConfig> = {
     },
     cta_escuro: {
       ...CTA_ESCURO_BASE,
-      fundoBase: '#12060A',
-      gradienteBase: 'linear-gradient(180deg, #12060A 0%, #1B0A0C 100%)',
+      fundoBase: '#121417',
+      gradienteBase: 'linear-gradient(180deg, #121417 0%, #0C1018 100%)',
       vinhetaBorda:
-        'radial-gradient(ellipse 84% 78% at 50% 50%, transparent 40%, rgba(8, 3, 5, 0.68) 100%)',
+        'radial-gradient(ellipse 84% 78% at 50% 50%, transparent 40%, rgba(6, 10, 18, 0.68) 100%)',
       subtituloCor: '#E7E5E4',
     },
     barraRaioX: BARRA_RAIO_X_BASE,

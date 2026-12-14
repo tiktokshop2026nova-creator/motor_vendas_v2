@@ -8,6 +8,7 @@ import type {CenaConfig, ProdutoVideoConfig} from '../../layouts/ChassiRaioX';
 export const BALANCA_01_ASSETS = {
   audio: 'assets/balanca_01/locucao.wav',
   videoBase: 'assets/balanca_01/bancada.mp4',
+  ganchoVideo: 'assets/balanca_01/gancho.mp4.mov',
   colherCheia: 'assets/balanca_01/colher_cheia.png',
   colherRasa: 'assets/balanca_01/colher_rasa.png',
   olhoMedicao: 'assets/balanca_01/olho_medicao.png',
@@ -251,7 +252,7 @@ export const CENAS_BALANCA_01: readonly CenaConfig[] = [
       tituloLinha1: 'NÃO É',
       tituloLinha2: 'FORÇA DE VONTADE',
       fontSize: 82,
-      top: 248,
+      top: 156,
       src: A.bateriaVazia,
       tamanho: 700,
     },
@@ -262,7 +263,7 @@ export const CENAS_BALANCA_01: readonly CenaConfig[] = [
       tituloLinha1: 'É NÚMERO',
       tituloDestaque: 'NA FRENTE',
       fontSize: 86,
-      top: 248,
+      top: 156,
       src: A.miraVerde,
       tamanho: 420,
       valorExato: 150,
@@ -298,13 +299,15 @@ export const PRODUTO_BALANCA_01: Balanca01Config = {
     inicio: 84,
     duracao: 6,
   },
-  // Cena 06 (540–790) · cortina sobe em 10 frames p/ tela cheia com scanner Raio-X (~0,5s);
+  // Cena 06 (540–790) · cortina sobe em 10 frames p/ tela cheia com scanner Raio-X descendo até y=1380;
   // 3 chips técnicos bem distribuídos (delay 18, 72, 132) dentro da zona segura do TikTok.
   cortinaRaioX: {
     inicio: 540,
     fim: 790,
     duracaoSubida: 10,
     duracaoDescida: 10,
+    barraYFinal: 1380,
+    duracaoDescidaBarra: 22,
     videoSrc: VIDEO_PLACEHOLDER_ATUAL,
     videoLoopFrames: 90,
     videoObjectPosition: 'center 45%',
@@ -333,9 +336,10 @@ export const PRODUTO_BALANCA_01: Balanca01Config = {
     {
       inicio: 0,
       fim: 90,
-      tipo: 'imagem',
-      src: 'assets/balanca/estudio_base.jpg',
-      objectPosition: 'center 38%',
+      tipo: 'video',
+      src: A.ganchoVideo,
+      objectPosition: 'center 25%',
+      loopFrames: 90,
       pushInMax: 0.04,
     },
     {

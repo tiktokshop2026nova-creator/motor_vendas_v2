@@ -369,6 +369,8 @@ export interface CortinaRaioXConfig {
   readonly fim: number;
   readonly duracaoSubida?: number;
   readonly duracaoDescida?: number;
+  readonly barraYFinal?: number;
+  readonly duracaoDescidaBarra?: number;
   readonly videoSrc: string;
   readonly videoLoopFrames?: number;
   readonly videoObjectPosition?: string;
@@ -784,14 +786,14 @@ const PalcoGanchoEscuro: React.FC<{frame: number; palcos: PalcosConfig}> = ({fra
         overflow: 'hidden',
       }}
     >
-      {/* Brilho radial quente e névoa atmosférica (tema claroColorido) ou holofote grafite */}
+      {/* Brilho radial e névoa atmosférica azul elétrico (tema claroColorido) ou holofote grafite */}
       {tokens.brilhoBase?.ativo ? (
         <>
           <div
             style={{
               position: 'absolute',
               inset: 0,
-              backgroundImage: `radial-gradient(ellipse 88% 68% at ${shiftX}% 102%, rgba(${tokens.brilhoBase.corRgb}, ${brilhoBaseOp}) 0%, rgba(${tokens.brilhoBase.corRgb}, ${(brilhoBaseOp * 0.42).toFixed(3)}) 44%, rgba(27, 10, 12, 0) 76%)`,
+              backgroundImage: `radial-gradient(ellipse 88% 68% at ${shiftX}% 102%, rgba(${tokens.brilhoBase.corRgb}, ${brilhoBaseOp}) 0%, rgba(${tokens.brilhoBase.nevoaSecundariaRgb ?? '10, 54, 157'}, ${(brilhoBaseOp * 0.56).toFixed(3)}) 44%, rgba(18, 20, 23, 0) 76%)`,
               pointerEvents: 'none',
             }}
           />
@@ -799,7 +801,7 @@ const PalcoGanchoEscuro: React.FC<{frame: number; palcos: PalcosConfig}> = ({fra
             style={{
               position: 'absolute',
               inset: 0,
-              backgroundImage: `radial-gradient(ellipse 76% 58% at ${shiftX}% 54%, rgba(255, 165, 110, ${(0.08 + Math.sin(frame * 0.05) * 0.015).toFixed(3)}) 0%, rgba(120, 53, 28, 0.06) 46%, rgba(18, 6, 10, 0) 78%)`,
+              backgroundImage: `radial-gradient(ellipse 76% 58% at ${shiftX}% 54%, rgba(${tokens.brilhoBase.corRgb}, ${(0.18 + Math.sin(frame * 0.05) * 0.025).toFixed(3)}) 0%, rgba(${tokens.brilhoBase.nevoaSecundariaRgb ?? '10, 54, 157'}, 0.14) 46%, rgba(18, 20, 23, 0) 78%)`,
               pointerEvents: 'none',
             }}
           />
@@ -2919,11 +2921,11 @@ const HudQuadroTecnico: React.FC<{
   corAcento: string;
   pilulas: readonly HudPilulaConfig[];
 }> = ({progresso, corAcento, pilulas}) => {
-  // Quadro HUD confinado à zona segura do TikTok (x: 44..916, y: 444..912)
+  // Quadro HUD confinado à zona segura do TikTok (x: 44..916, y: 376..912)
   const left = 44;
-  const top = 444;
+  const top = 376;
   const width = 872;
-  const height = 468;
+  const height = 536;
   const bracketLen = 34;
   const insetSnap = (1 - progresso) * 14;
   const op = Math.min(1, progresso * 1.15);
@@ -3153,7 +3155,7 @@ const RenderizadorCenaDoisTemposFoco: React.FC<{
   const t1Tilt = interpolate(
     frame,
     [t1.inicio + 4, t1.inicio + 18, t1.fim - 6],
-    [0, -5.0, -7.0],
+    [0, -2.2, -3.2],
     {...CHASSI_CLAMP, easing: Easing.out(Easing.cubic)},
   );
   const t1CargaPct = interpolate(
@@ -3202,10 +3204,10 @@ const RenderizadorCenaDoisTemposFoco: React.FC<{
     : Math.max(4, Math.round(progressoContador * valorExato));
 
   const tam1 = t1.tamanho ?? 700;
-  const tam1Escalado = Math.round(tam1 * 1.18);
+  const tam1Escalado = Math.round(tam1 * 1.18 * 1.15);
   const batH = Math.round(tam1Escalado * 0.61);
   const tam2 = t2.tamanho ?? 420;
-  const tam2Escalado = Math.round(tam2 * 1.18);
+  const tam2Escalado = Math.round(tam2 * 1.18 * 1.15);
   const hudProg1 = interpolate(frame, [t1.inicio, t1.inicio + 10], [0, 1], CHASSI_CLAMP);
   const hudProg2 = interpolate(frame, [t2.inicio, t2.inicio + 10], [0, 1], CHASSI_CLAMP);
 
@@ -3260,8 +3262,8 @@ const RenderizadorCenaDoisTemposFoco: React.FC<{
           <div
             style={{
               position: 'absolute',
-              left: 484,
-              top: 858,
+              left: '50%',
+              top: 810,
               width: Math.round(tam1Escalado * 0.72),
               height: 40,
               borderRadius: '50%',
@@ -3273,12 +3275,12 @@ const RenderizadorCenaDoisTemposFoco: React.FC<{
             }}
           />
 
-          {/* Bateria vazia ampliada (+~20%) sem alterar o PNG original */}
+          {/* Bateria vazia centralizada no eixo X, elevada e +15% escala */}
           <div
             style={{
               position: 'absolute',
-              left: 484,
-              top: 678,
+              left: '50%',
+              top: 632,
               width: tam1Escalado,
               height: batH + 34,
               opacity: t1Bat.opacity,
@@ -3327,12 +3329,12 @@ const RenderizadorCenaDoisTemposFoco: React.FC<{
               {
                 texto: '5% CRÍTICO',
                 corPonto: '#EF4444',
-                x: 78,
-                y: 462,
-                anchorX: 184,
-                anchorY: 514,
-                alvoX: 248,
-                alvoY: 642,
+                x: 72,
+                y: 424,
+                anchorX: 178,
+                anchorY: 476,
+                alvoX: 252,
+                alvoY: 586,
               },
             ]}
           />
@@ -3395,12 +3397,12 @@ const RenderizadorCenaDoisTemposFoco: React.FC<{
             ) : null}
           </div>
 
-          {/* Palco limpo da mira_verde.png (+20% escala) + contador numérico acelerado */}
+          {/* Palco limpo da mira_verde.png centralizada no eixo X, elevada e +15% escala */}
           <div
             style={{
               position: 'absolute',
-              left: 488,
-              top: 676,
+              left: '50%',
+              top: 622,
               width: tam2Escalado,
               height: tam2Escalado,
               transform: 'translate(-50%, -50%)',
@@ -3513,21 +3515,21 @@ const RenderizadorCenaDoisTemposFoco: React.FC<{
                 texto: '0.1g PRECISÃO',
                 corPonto: '#10B981',
                 x: 76,
-                y: 486,
+                y: 454,
                 anchorX: 250,
-                anchorY: 532,
-                alvoX: 334,
-                alvoY: 584,
+                anchorY: 500,
+                alvoX: 374,
+                alvoY: 546,
               },
               {
                 texto: 'DADO EXATO',
                 corPonto: '#059669',
                 x: 682,
-                y: 798,
+                y: 760,
                 anchorX: 682,
-                anchorY: 824,
-                alvoX: 626,
-                alvoY: 774,
+                anchorY: 786,
+                alvoX: 676,
+                alvoY: 724,
               },
             ]}
           />
@@ -3932,6 +3934,7 @@ const MetadeInferiorReal: React.FC<{
               <OffthreadVideo
                 src={staticFile(take.src)}
                 muted
+                volume={0}
                 style={{
                   width: '100%',
                   height: '100%',
@@ -3978,25 +3981,35 @@ const CortinaRaioXOverlay: React.FC<{
   const local = frame - config.inicio;
   const etiquetasVisiveis = config.etiquetas;
 
-  // Assinatura visual de Raio-X: grade técnica discreta + feixe luminoso descendo de cima até embaixo
+  // Assinatura visual de Raio-X: grade técnica discreta + feixe luminoso descendo acompanhando a barra
   const duracaoSubida = config.duracaoSubida ?? 10;
-  const scanInicio = Math.max(6, duracaoSubida - 2);
-  const scanFim = scanInicio + 20;
+  const barraDesceParaBase = config.barraYFinal !== undefined;
+  const duracaoDescidaBarra = config.duracaoDescidaBarra ?? 22;
+  const scanInicio = barraDesceParaBase ? 5 : Math.max(6, duracaoSubida - 2);
+  const scanFim = barraDesceParaBase ? duracaoDescidaBarra : scanInicio + 20;
+  const scanFadeFim = barraDesceParaBase ? scanFim + 3 : scanFim + 1;
   const gradeOp =
-    local >= 0 && local <= scanFim + 1
+    local >= 0 && local <= scanFadeFim
       ? interpolate(local, [0, 4], [0, 1], CHASSI_CLAMP) *
-        interpolate(local, [scanFim - 6, scanFim + 1], [1, 0], CHASSI_CLAMP)
+        interpolate(local, [scanFim - 5, scanFadeFim], [1, 0], CHASSI_CLAMP)
       : 0;
   const feixeOp =
-    local >= scanInicio - 1 && local <= scanFim + 1
+    local >= scanInicio - 1 && local <= scanFadeFim
       ? interpolate(
           local,
-          [scanInicio - 1, scanInicio + 2, scanFim - 2, scanFim + 1],
+          [scanInicio - 1, scanInicio + 2, scanFim - 2, scanFadeFim],
           [0, 1, 1, 0],
           CHASSI_CLAMP,
         )
       : 0;
-  const feixeY = interpolate(local, [scanInicio, scanFim], [56, altura], CHASSI_CLAMP);
+  const feixeY = barraDesceParaBase
+    ? interpolate(
+        local,
+        [scanInicio, scanFim],
+        [0, config.barraYFinal! - 28],
+        {...CHASSI_CLAMP, easing: Easing.out(Easing.cubic)},
+      )
+    : interpolate(local, [scanInicio, scanFim], [56, altura], CHASSI_CLAMP);
 
   // Zona segura TikTok estrita para chips técnicos (afastada dos ícones à direita e legenda inferior)
   const CHIP_SAFE_X_MIN = 52;
@@ -4526,7 +4539,32 @@ export const ChassiRaioX: React.FC<ChassiRaioXProps> = ({config, palcoTema}) => 
 
   const barraTopPx =
     estadoRaioX && estadoRaioX.ativa
-      ? Math.max(28, estadoRaioX.topPx)
+      ? config.cortinaRaioX?.barraYFinal !== undefined
+        ? (() => {
+            const inicioRx = config.cortinaRaioX.inicio;
+            const fimRx = config.cortinaRaioX.fim;
+            const durDesce = config.cortinaRaioX.duracaoDescidaBarra ?? 22;
+            const durRetorna = config.cortinaRaioX.duracaoDescida ?? 10;
+            const descidaT = interpolate(
+              frame,
+              [inicioRx, inicioRx + Math.max(1, durDesce)],
+              [0, 1],
+              {...CHASSI_CLAMP, easing: Easing.out(Easing.cubic)},
+            );
+            const retornoT = interpolate(
+              frame,
+              [fimRx - Math.max(1, durRetorna), fimRx],
+              [0, 1],
+              {...CHASSI_CLAMP, easing: Easing.inOut(Easing.cubic)},
+            );
+            return interpolate(
+              descidaT * (1 - retornoT),
+              [0, 1],
+              [splitY, config.cortinaRaioX.barraYFinal],
+              CHASSI_CLAMP,
+            );
+          })()
+        : Math.max(28, estadoRaioX.topPx)
       : splitY;
 
   return (
