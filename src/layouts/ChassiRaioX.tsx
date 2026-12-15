@@ -83,6 +83,9 @@ export interface TakeInferiorSegmento {
   readonly endAt?: number;
   readonly playbackRate?: number;
   readonly duracaoRealSeg?: number;
+  readonly continuo?: boolean;
+  /** Quando true, este segmento ignora `filtroTakesInferiores` (ramo !preservarLegado). */
+  readonly semFiltro?: boolean;
 }
 
 export interface FlashEvento {
@@ -431,6 +434,7 @@ export interface ProdutoVideoConfig {
   };
   readonly cenas: readonly CenaConfig[];
   readonly takesInferiores: readonly TakeInferiorSegmento[];
+  readonly filtroTakesInferiores?: string;
   readonly flashes: readonly FlashEvento[];
   readonly ticksDisplay?: {
     readonly frames: readonly number[];
@@ -576,8 +580,8 @@ const CaixaVermelhaDestaque: React.FC<{
 // ============================================================================
 
 export const CHASSI_CAIXA_PNG_PADRAO = {
-  largura: 700,
-  altura: 430,
+  largura: 780,
+  altura: 450,
 } as const;
 
 /**
@@ -1103,6 +1107,29 @@ export const sincronizarCenasComAudio = (
     const ultimoIdx = takesBase.length - 1;
     if (takesBase[ultimoIdx].fim < duracaoTotalEfetiva) {
       takesBase[ultimoIdx] = {...takesBase[ultimoIdx], fim: duracaoTotalEfetiva};
+    }
+
+    const preservarLegado = config.id === 'balanca_01' || config.id === 'balanca-v6';
+    if (!preservarLegado) {
+      for (let i = 1; i < takesBase.length; i++) {
+        const prev = takesBase[i - 1];
+        const curr = takesBase[i];
+        if (
+          prev.tipo === 'video' &&
+          curr.tipo === 'video' &&
+          prev.src === curr.src &&
+          prev.fim === curr.inicio &&
+          (curr.continuo === true || curr.startFrom === undefined)
+        ) {
+          const prevStart = Math.max(0, Math.round(prev.startFrom ?? 0));
+          const prevRate = limitarPlaybackRateChassi(prev.playbackRate ?? 1.0);
+          const prevDur = Math.max(1, prev.fim - prev.inicio);
+          takesBase[i] = {
+            ...curr,
+            startFrom: prevStart + Math.round(prevDur * prevRate),
+          };
+        }
+      }
     }
   }
 
@@ -1670,21 +1697,67 @@ const RenderizadorCenaObjetoMira: React.FC<{
   frame: number;
   cena: CenaObjetoMiraConfig;
   palcos: PalcosConfig;
-}> = ({frame, cena, palcos}) => {
+  indiceCena?: number;
+  preservarLegado?: boolean;
+}> = ({frame, cena, palcos, indiceCena = 0, preservarLegado = false}) => {
   const {largura, splitY} = CHASSI_DIMENSOES;
   const presets = MOVIMENTOS_V6_PRESETS;
   const tema = palcos.palco_claro;
 
-  const t1 = calcularChegadaVertical(
-    frame,
-    cena.titulo.linha1Frame,
-    presets.chegadaVerticalQueda,
-  );
-  const tPrefixo = calcularChegadaLateral(
-    frame,
-    cena.titulo.linha2PrefixoFrame,
-    presets.chegadaLateralSuave,
-  );
+  const modoEntrada = preservarLegado ? -1 : indiceCena % 4;
+  const t1 = (() => {
+    if (modoEntrada === 1) {
+      const v = calcularChegadaVertical(
+        frame,
+        cena.titulo.linha1Frame,
+        presets.chegadaVerticalSubidaCurta,
+      );
+      return {x: 0, y: v.y, scale: v.scale, opacity: v.opacity};
+    }
+    if (modoEntrada === 2) {
+      const l = calcularChegadaLateral(
+        frame,
+        cena.titulo.linha1Frame,
+        presets.chegadaLateralDireitaCurta,
+      );
+      return {x: l.x, y: 0, scale: l.scale, opacity: l.opacity};
+    }
+    const q = calcularChegadaVertical(frame, cena.titulo.linha1Frame, presets.chegadaVerticalQueda);
+    return {x: 0, y: q.y, scale: q.scale, opacity: q.opacity};
+  })();
+
+  const tPrefixo = (() => {
+    if (modoEntrada === -1 || modoEntrada === 3) {
+      return calcularChegadaLateral(
+        frame,
+        cena.titulo.linha2PrefixoFrame,
+        presets.chegadaLateralSuave,
+      );
+    }
+    if (modoEntrada === 0) {
+      const v = calcularChegadaVertical(
+        frame,
+        cena.titulo.linha2PrefixoFrame,
+        presets.chegadaVerticalSubidaCurta,
+      );
+      return {x: 0, y: v.y, scale: v.scale, opacity: v.opacity};
+    }
+    if (modoEntrada === 1) {
+      const l = calcularChegadaLateral(
+        frame,
+        cena.titulo.linha2PrefixoFrame,
+        presets.chegadaLateralDireitaCurta,
+      );
+      return {x: l.x, y: 0, scale: l.scale, opacity: l.opacity};
+    }
+    const q = calcularChegadaVertical(
+      frame,
+      cena.titulo.linha2PrefixoFrame,
+      presets.chegadaVerticalQuedaCurta,
+    );
+    return {x: 0, y: q.y, scale: q.scale, opacity: q.opacity};
+  })();
+
   const tDestaque = calcularChegadaLateral(
     frame,
     cena.titulo.linha2DestaqueFrame,
@@ -1699,10 +1772,25 @@ const RenderizadorCenaObjetoMira: React.FC<{
     frameAlerta: cena.mira.frameAlerta,
   });
 
+  const objEntradaAlternada = (() => {
+    if (modoEntrada === -1) return {dx: 0, dy: 0, scale: 1};
+    const t = interpolate(
+      frame,
+      [cena.objeto.frameAbertura, cena.objeto.frameAbertura + 8],
+      [0, 1],
+      {...CHASSI_CLAMP, easing: Easing.out(Easing.cubic)},
+    );
+    if (modoEntrada === 0) return {dx: 0, dy: 0, scale: interpolate(t, [0, 1], [0.88, 1], CHASSI_CLAMP)};
+    if (modoEntrada === 1) return {dx: 0, dy: interpolate(t, [0, 1], [36, 0], CHASSI_CLAMP), scale: 1};
+    if (modoEntrada === 2) return {dx: interpolate(t, [0, 1], [68, 0], CHASSI_CLAMP), dy: 0, scale: 1};
+    return {dx: interpolate(t, [0, 1], [-68, 0], CHASSI_CLAMP), dy: 0, scale: 1};
+  })();
+
   const corMira = olho.miraEmAlerta ? tema.miraOlho.miraAlerta : tema.miraOlho.miraNormal;
   const fontSizeTitulo = cena.titulo.fontSize ?? 100;
-  const tamanhoObj = cena.objeto.tamanho ?? 400;
-  const tamanhoAnel = cena.objeto.tamanhoAnel ?? 520;
+  const tamanhoObj = cena.objeto.tamanho ?? 540;
+  const tamanhoAnel = cena.objeto.tamanhoAnel ?? 580;
+  const centroY = cena.objeto.centroY ?? 650;
 
   return (
     <div style={{position: 'absolute', left: 0, top: 0, width: largura, height: splitY}}>
@@ -1724,7 +1812,7 @@ const RenderizadorCenaObjetoMira: React.FC<{
           style={{
             fontSize: fontSizeTitulo,
             opacity: t1.opacity,
-            transform: `translateY(${t1.y}px) scale(${t1.scale})`,
+            transform: `translate3d(${t1.x}px, ${t1.y}px, 0) scale(${t1.scale})`,
             transformOrigin: '50% 50%',
           }}
         >
@@ -1744,7 +1832,12 @@ const RenderizadorCenaObjetoMira: React.FC<{
             fontSize: fontSizeTitulo,
           }}
         >
-          <div style={{opacity: tPrefixo.opacity, transform: `translateX(${tPrefixo.x}px)`}}>
+          <div
+            style={{
+              opacity: tPrefixo.opacity,
+              transform: `translate3d(${tPrefixo.x}px, ${'y' in tPrefixo ? tPrefixo.y : 0}px, 0) scale(${tPrefixo.scale})`,
+            }}
+          >
             <TextoPalco
               texto={cena.titulo.linha2Prefixo}
               fontSize={fontSizeTitulo}
@@ -1774,7 +1867,7 @@ const RenderizadorCenaObjetoMira: React.FC<{
         style={{
           position: 'absolute',
           left: cena.objeto.centroX ?? 540,
-          top: cena.objeto.centroY ?? 690,
+          top: centroY,
           width: tamanhoAnel,
           height: tamanhoAnel,
           transform: 'translate(-50%, -50%)',
@@ -1867,7 +1960,7 @@ const RenderizadorCenaObjetoMira: React.FC<{
             width: tamanhoObj,
             height: tamanhoObj,
             opacity: olho.visivel ? 1 : 0,
-            transform: `scaleX(${olho.abreX * olho.respira}) scaleY(${olho.abreY * olho.piscadaY * olho.respira})`,
+            transform: `translate3d(${objEntradaAlternada.dx}px, ${objEntradaAlternada.dy}px, 0) scaleX(${olho.abreX * olho.respira * objEntradaAlternada.scale}) scaleY(${olho.abreY * olho.piscadaY * olho.respira * objEntradaAlternada.scale})`,
             transformOrigin: '50% 50%',
           }}
         >
@@ -2735,7 +2828,8 @@ const RenderizadorCenaConfrontoDuplo: React.FC<{
   frame: number;
   cena: CenaConfrontoDuploConfig;
   palcos: PalcosConfig;
-}> = ({frame, cena, palcos}) => {
+  preservarLegado?: boolean;
+}> = ({frame, cena, palcos, preservarLegado = false}) => {
   const {largura, splitY} = CHASSI_DIMENSOES;
   const presets = MOVIMENTOS_V6_PRESETS;
   const pulsoCfg = presets.pulsoSuavePadrao;
@@ -2913,8 +3007,12 @@ const RenderizadorCenaConfrontoDuplo: React.FC<{
             height: cena.placaVidro.altura,
             borderRadius: 28,
             backgroundColor: tema.placaVidro.fundo,
-            backdropFilter: `blur(${tema.placaVidro.blurPx}px)`,
-            WebkitBackdropFilter: `blur(${tema.placaVidro.blurPx}px)`,
+            ...(preservarLegado
+              ? {
+                  backdropFilter: `blur(${tema.placaVidro.blurPx}px)`,
+                  WebkitBackdropFilter: `blur(${tema.placaVidro.blurPx}px)`,
+                }
+              : {}),
             border: `1.5px solid ${tema.placaVidro.borda}`,
             boxShadow: tema.placaVidro.sombra,
             opacity: placa.opacity,
@@ -3159,7 +3257,12 @@ const RenderizadorCenaSemanaAcumulo: React.FC<{
             fontSize: fontSizeTitulo,
           }}
         >
-          <div style={{opacity: tPrefixo.opacity, transform: `translateX(${tPrefixo.x}px)`}}>
+          <div
+            style={{
+              opacity: tPrefixo.opacity,
+              transform: `translate3d(${tPrefixo.x}px, ${'y' in tPrefixo ? tPrefixo.y : 0}px, 0) scale(${tPrefixo.scale})`,
+            }}
+          >
             <TextoPalco
               texto={cena.titulo.linha2Prefixo}
               fontSize={fontSizeTitulo}
@@ -4102,7 +4205,8 @@ const RenderizadorCenaCtaFechamento: React.FC<{
   frame: number;
   cena: CenaCtaFechamentoConfig;
   palcos: PalcosConfig;
-}> = ({frame, cena, palcos}) => {
+  preservarLegado?: boolean;
+}> = ({frame, cena, palcos, preservarLegado = false}) => {
   const {largura, splitY} = CHASSI_DIMENSOES;
   const tema = palcos.cta_escuro;
   const presets = MOVIMENTOS_V6_PRESETS;
@@ -4438,14 +4542,14 @@ const RenderizadorCenaCtaFechamento: React.FC<{
         top: 0,
         width: largura,
         height: splitY,
-        paddingTop: 215,
-        paddingBottom: 195,
+        paddingTop: 185,
+        paddingBottom: 225,
         boxSizing: 'border-box',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 22,
+        gap: 16,
       }}
     >
       {/* Pílula técnica discreta acima do título para equilibrar o espaço vazio do topo */}
@@ -4457,10 +4561,18 @@ const RenderizadorCenaCtaFechamento: React.FC<{
             gap: 10,
             padding: '8px 22px',
             borderRadius: 999,
-            backgroundColor: 'rgba(255, 255, 255, 0.06)',
-            backdropFilter: 'blur(8px)',
-            WebkitBackdropFilter: 'blur(8px)',
-            border: '1px solid rgba(255, 255, 255, 0.18)',
+            backgroundColor: preservarLegado
+              ? 'rgba(255, 255, 255, 0.06)'
+              : 'rgba(15, 23, 42, 0.88)',
+            ...(preservarLegado
+              ? {
+                  backdropFilter: 'blur(8px)',
+                  WebkitBackdropFilter: 'blur(8px)',
+                }
+              : {}),
+            border: preservarLegado
+              ? '1px solid rgba(255, 255, 255, 0.18)'
+              : '1px solid rgba(56, 189, 248, 0.35)',
             boxShadow: '0 8px 20px rgba(0, 0, 0, 0.28)',
             opacity: chegada.opacity,
             transform: `translateY(${chegada.y}px)`,
@@ -4524,8 +4636,8 @@ const RenderizadorCenaCtaFechamento: React.FC<{
       {cena.objetoSrc ? (
         <CaixaCentralPngChassi
           src={cena.objetoSrc}
-          largura={340}
-          altura={180}
+          largura={520}
+          altura={seloSuperior ? 185 : 225}
           imgStyle={{
             filter: 'drop-shadow(0 18px 28px rgba(0, 0, 0, 0.65))',
           }}
@@ -4780,7 +4892,9 @@ const MetadeInferiorReal: React.FC<{
   fps: number;
   takes: readonly TakeInferiorSegmento[];
   videoDuracoesSeg: ReadonlyMap<string, number>;
-}> = ({frame, fps, takes, videoDuracoesSeg}) => {
+  filtroVideo?: string;
+  preservarLegado?: boolean;
+}> = ({frame, fps, takes, videoDuracoesSeg, filtroVideo, preservarLegado = false}) => {
   const {largura, altura, splitY} = CHASSI_DIMENSOES;
   const pushIn = (inicio: number, fim: number, maxDelta = 0.04): number => {
     if (maxDelta <= 0) return 1;
@@ -4798,6 +4912,7 @@ const MetadeInferiorReal: React.FC<{
         height: altura - splitY,
         overflow: 'hidden',
         backgroundColor: '#070D1F',
+        ...(preservarLegado ? {} : {zIndex: 10}),
       }}
     >
       {takes.map((take, idx) => {
@@ -4845,6 +4960,9 @@ const MetadeInferiorReal: React.FC<{
               objectPosition: take.objectPosition,
               transform: scale > 1 ? `scale(${scale})` : undefined,
               transformOrigin: '50% 50%',
+              // ramo !preservarLegado: um take pode optar por manter a iluminação
+              // original gravada (ex.: rosto do apresentador) via `semFiltro`.
+              ...(filtroVideo && !preservarLegado && !take.semFiltro ? {filter: filtroVideo} : {}),
             }}
           />
         );
@@ -5254,7 +5372,8 @@ const CortinaRaioXOverlay: React.FC<{
 const CtaSetaOverlay: React.FC<{
   frame: number;
   cena: CenaCtaFechamentoConfig | undefined;
-}> = ({frame, cena}) => {
+  permitirAtravessarBarraLegado?: boolean;
+}> = ({frame, cena, permitirAtravessarBarraLegado = false}) => {
   if (!cena || frame < cena.inicio || frame >= cena.fim) return null;
 
   const {largura, altura} = CHASSI_DIMENSOES;
@@ -5264,11 +5383,30 @@ const CtaSetaOverlay: React.FC<{
   const local = frame - inicioDesenho;
   if (local < 0) return null;
 
-  // Curva Bézier quadrática saindo abaixo do botão laranja e cruzando a 50/50
-  // até bater exatamente em cima do ícone "Loja / Carrinho Laranja" do TikTok: (96, 1635).
-  const p0 = isCtaPuro ? {x: 340, y: 708} : {x: 360, y: 706};
-  const p1 = isCtaPuro ? {x: 165, y: 1170} : {x: 205, y: 1100};
-  const p2 = isCtaPuro ? {x: 96, y: 1635} : {x: 150, y: 1500};
+  // Seta nasce limpa abaixo da borda inferior do botão CTA (p0) e aponta para
+  // o carrinho laranja real no canto inferior esquerdo da tela cheia 1080×1920 (p2).
+  // Retrocompatibilidade preservada para o legado Balanca01 via permitirAtravessarBarraLegado.
+  const p0 = permitirAtravessarBarraLegado
+    ? isCtaPuro
+      ? {x: 340, y: 708}
+      : {x: 360, y: 706}
+    : isCtaPuro
+      ? {x: 340, y: 724}
+      : {x: 350, y: 768};
+  const p1 = permitirAtravessarBarraLegado
+    ? isCtaPuro
+      ? {x: 165, y: 1170}
+      : {x: 205, y: 1100}
+    : isCtaPuro
+      ? {x: 165, y: 1170}
+      : {x: 205, y: 1120};
+  const p2 = permitirAtravessarBarraLegado
+    ? isCtaPuro
+      ? {x: 96, y: 1635}
+      : {x: 150, y: 1500}
+    : isCtaPuro
+      ? {x: 96, y: 1635}
+      : {x: 150, y: 1460};
 
   const tDesenho = interpolate(local, [0, duracaoDesenho], [0, 1], {
     ...CHASSI_CLAMP,
@@ -5494,6 +5632,8 @@ const renderizarCena = (
   frame: number,
   cena: CenaConfig,
   palcos: PalcosConfig,
+  indiceCena = 0,
+  preservarLegado = false,
 ): React.ReactNode => {
   switch (cena.tipo) {
     case 'gancho_display':
@@ -5502,7 +5642,14 @@ const renderizarCena = (
       );
     case 'objeto_mira':
       return (
-        <RenderizadorCenaObjetoMira key={cena.id} frame={frame} cena={cena} palcos={palcos} />
+        <RenderizadorCenaObjetoMira
+          key={cena.id}
+          frame={frame}
+          cena={cena}
+          palcos={palcos}
+          indiceCena={indiceCena}
+          preservarLegado={preservarLegado}
+        />
       );
     case 'medidor_progresso':
       return (
@@ -5510,7 +5657,13 @@ const renderizarCena = (
       );
     case 'confronto_duplo':
       return (
-        <RenderizadorCenaConfrontoDuplo key={cena.id} frame={frame} cena={cena} palcos={palcos} />
+        <RenderizadorCenaConfrontoDuplo
+          key={cena.id}
+          frame={frame}
+          cena={cena}
+          palcos={palcos}
+          preservarLegado={preservarLegado}
+        />
       );
     case 'semana_acumulo':
       return (
@@ -5522,7 +5675,13 @@ const renderizarCena = (
       );
     case 'cta_fechamento':
       return (
-        <RenderizadorCenaCtaFechamento key={cena.id} frame={frame} cena={cena} palcos={palcos} />
+        <RenderizadorCenaCtaFechamento
+          key={cena.id}
+          frame={frame}
+          cena={cena}
+          palcos={palcos}
+          preservarLegado={preservarLegado}
+        />
       );
   }
 };
@@ -5537,6 +5696,7 @@ export const ChassiRaioX: React.FC<ChassiRaioXProps> = ({
   const frame = useCurrentFrame();
   const fps = config.fps ?? CHASSI_DIMENSOES.fpsPadrao;
   const {largura, splitY} = CHASSI_DIMENSOES;
+  const preservarLegado = config.id === 'balanca_01' || config.id === 'balanca-v6';
   const palcos = obterPalcosTema(palcoTema ?? config.palcoTema ?? 'claroColorido');
   const shake = calcularTremorPico(frame, config.picosTremor);
   const efeitoAberturaAtivo = efeitoAbertura ?? config.efeitoAbertura ?? 'nenhum';
@@ -5662,9 +5822,9 @@ export const ChassiRaioX: React.FC<ChassiRaioXProps> = ({
           ) : null}
 
           {/* Conteúdo das cenas além do gancho */}
-          {timeline.cenas.slice(1).map((cena) => {
+          {timeline.cenas.slice(1).map((cena, idx) => {
             if (frame < cena.inicio || frame >= cena.fim) return null;
-            return renderizarCena(frame, cena, palcos);
+            return renderizarCena(frame, cena, palcos, idx + 1, preservarLegado);
           })}
 
           {/* Cena 1 (Gancho Escuro ou Claro) com cortina de cima para baixo */}
@@ -5685,7 +5845,7 @@ export const ChassiRaioX: React.FC<ChassiRaioXProps> = ({
               ) : (
                 <FundoTemplateVivo frame={frame} variante="claro" />
               )}
-              {renderizarCena(frame, cenaGancho, palcos)}
+              {renderizarCena(frame, cenaGancho, palcos, 0, preservarLegado)}
             </div>
           ) : null}
 
@@ -5721,6 +5881,8 @@ export const ChassiRaioX: React.FC<ChassiRaioXProps> = ({
           fps={fps}
           takes={timeline.takesInferiores}
           videoDuracoesSeg={midia.videoDuracoesSeg}
+          filtroVideo={!preservarLegado ? config.filtroTakesInferiores : undefined}
+          preservarLegado={preservarLegado}
         />
 
         {/* Cortina RAIO-X nativa (tela cheia em 10 frames com 1-2 etiquetas e retorno p/ 50/50) */}
@@ -5741,9 +5903,10 @@ export const ChassiRaioX: React.FC<ChassiRaioXProps> = ({
           topPx={barraTopPx}
         />
 
-        {/* Seta diagonal em camada OVERLAY apontando para o carrinho laranja do TikTok Shop (apenas Take B / completo) */}
+        {/* Seta diagonal em camada OVERLAY apontando para o canto inferior esquerdo */}
         <CtaSetaOverlay
           frame={frame}
+          permitirAtravessarBarraLegado={preservarLegado}
           cena={
             cenaAtiva?.tipo === 'cta_fechamento' &&
             cenaAtiva.variante !== 'fechamento_conteudo' &&

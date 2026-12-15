@@ -2,11 +2,15 @@
 """Ingestão automática de pranchas 2x2 do Flow -> PNGs transparentes (BiRefNet).
 
 Fluxo fixo da fábrica:
-  1. Localiza as 2 pranchas cruas em public/assets/<produto>/ (ou storyboards/).
+  1. Localiza as pranchas cruas em public/assets/<produto>/pranchas/ (padrão),
+     com fallback para a raiz do produto e para storyboards/ (legado).
   2. Classifica Prancha 1 vs Prancha 2 (nome do arquivo + heurística; confirme
-     visualmente com --prancha1/--prancha2 quando houver dúvida).
-  3. Fatia cada prancha em grade 2x2 (Q1 topo-esq, Q2 topo-dir, Q3 baixo-esq,
-     Q4 baixo-dir) e divide ao meio os quadrantes com 2 objetos lado a lado.
+     visualmente com --prancha1/--prancha2 quando houver dúvida). Uma terceira
+     prancha opcional (prancha_03 / _3 / prancha3) é reconhecida à parte.
+  3. Fatia as pranchas 1 e 2 em grade 2x2 (Q1 topo-esq, Q2 topo-dir, Q3
+     baixo-esq, Q4 baixo-dir) e divide ao meio os quadrantes com 2 objetos
+     lado a lado. A Prancha 3 é fatiada em 2x1 (2 colunas x 1 linha) e gera
+     os frames 09 e 10.
   4. --modo com-texto: remove headline do topo e barra RAIO-X da base antes do
      BiRefNet. --modo limpo (padrão p/ produtos novos): sem recorte de texto.
   5. BiRefNet (ONNX cacheado em ferramentas_recorte) gera a máscara alfa;
@@ -59,31 +63,41 @@ SPECS = {
 }
 
 
-def spec_generico():
+def spec_generico(tem_prancha3=False):
     itens = []
     for p in (1, 2):
         for q in ("Q1", "Q2", "Q3", "Q4"):
             itens.append({"prancha": p, "quadrante": q, "lado": None,
                           "saida": f"prancha{p}_{q.lower()}.png"})
+    if tem_prancha3:
+        # Prancha 3 opcional: 2 colunas x 1 linha -> frames 09 e 10.
+        itens.append({"prancha": 3, "quadrante": "C1", "lado": None,
+                      "saida": "frame_09.png"})
+        itens.append({"prancha": 3, "quadrante": "C2", "lado": None,
+                      "saida": "frame_10.png"})
     return itens
 
 
 def achar_pranchas(produto, ignorar):
-    """Imagens cruas (sem alfa, fora a lista de saídas) em assets/<produto>[/storyboards]."""
-    dirs = [RAIZ / "public" / "assets" / produto,
-            RAIZ / "public" / "assets" / produto / "storyboards"]
+    """Imagens cruas (sem alfa, fora a lista de saídas).
+    Ordem: pranchas/ (padrão novo) -> raiz -> storyboards/ (fallback legado)."""
+    base = RAIZ / "public" / "assets" / produto
+    dirs = [base / "pranchas", base, base / "storyboards"]
     arquivos = []
+    vistos = set()
     for d in dirs:
         if not d.is_dir():
             continue
         for f in sorted(d.iterdir()):
-            if f.is_file() and f.suffix.lower() in EXTS and f.name not in ignorar:
-                try:
-                    if "A" in Image.open(f).mode:  # PNG final já extraído
-                        continue
-                except Exception:
+            if f.name in vistos or f.name in ignorar or f.suffix.lower() not in EXTS:
+                continue
+            try:
+                if "A" in Image.open(f).mode:  # PNG final já extraído
                     continue
-                arquivos.append(f)
+            except Exception:
+                continue
+            vistos.add(f.name)
+            arquivos.append(f)
     return arquivos
 
 
@@ -94,43 +108,71 @@ def brilho_br(im):
     return float(np.asarray(q.resize((64, 64))).mean())
 
 
-def classificar(arquivos, p1_explicita, p2_explicita):
-    """Devolve (prancha1, prancha2). Nome manda; quadrante BR escuro valida."""
+def numero_prancha(nome):
+    """Classifica pelo nome: 03/_3/prancha3 -> 3, 02/_2/prancha2 -> 2, senão 1.
+    A regra legada para 1 e 2 permanece idêntica à versão anterior."""
+    n = nome.lower()
+    n_sem_underscore = n.replace("_", "")
+    if "03" in n or "_3" in n or "prancha3" in n_sem_underscore:
+        return 3
+    if "02" in n or "_2" in n or "prancha2" in n_sem_underscore:
+        return 2
+    return 1
+
+
+def classificar(arquivos, p1_explicita, p2_explicita, p3_explicita=None):
+    """Devolve (prancha1, prancha2, prancha3-ou-None).
+    Nome manda; quadrante BR escuro valida a Prancha 2 (heurística legada)."""
+    # A 3ª prancha nunca compete com a classificação legada entre 1 e 2.
+    candidatas3 = [f for f in arquivos if numero_prancha(f.name) == 3]
+    candidatas = [f for f in arquivos if f not in candidatas3]
+
     if p1_explicita and p2_explicita:
-        return Path(p1_explicita), Path(p2_explicita)
-    if len(arquivos) < 2:
-        sys.exit(f"ERRO: esperava 2 pranchas cruas, achei {len(arquivos)}: {arquivos}")
-    por_nome = []
-    for f in arquivos[:2]:
-        n = f.name.lower()
-        por_nome.append(2 if ("02" in n or "_2" in n or "prancha2" in n.replace("_", "")) else 1)
-    candidatas = list(arquivos[:2])
-    if por_nome[0] == por_nome[1]:
-        por_nome = [1, 2]
-    p1 = candidatas[por_nome.index(1)]
-    p2 = candidatas[por_nome.index(2)]
-    # Heurística: Q4 (baixo-dir) escuro costuma ser a Prancha 2 (fechamento).
-    escura = [f for f in candidatas if brilho_br(Image.open(f)) < 80]
-    if len(escura) == 1 and escura[0] != p2:
-        print(f"AVISO: nome diz {p2.name}=Prancha 2, mas Q4 escuro é {escura[0].name}; "
-              "usando a heurística. Confira visualmente!")
-        p2 = escura[0]
-        p1 = candidatas[0] if candidatas[1] == p2 else candidatas[1]
-    if p1_explicita:
-        p1 = Path(p1_explicita)
-        p2 = candidatas[0] if candidatas[1] == p1 else candidatas[1]
-    if p2_explicita:
-        p2 = Path(p2_explicita)
-        p1 = candidatas[0] if candidatas[1] == p2 else candidatas[1]
-    print(f"Prancha 1 = {p1.name} | Prancha 2 = {p2.name}")
-    return p1, p2
+        p1, p2 = Path(p1_explicita), Path(p2_explicita)
+    else:
+        if len(candidatas) < 2:
+            sys.exit(f"ERRO: esperava 2 pranchas cruas, achei {len(candidatas)}: {arquivos}")
+        por_nome = [numero_prancha(f.name) for f in candidatas[:2]]
+        if por_nome[0] == por_nome[1]:
+            por_nome = [1, 2]
+        p1 = candidatas[por_nome.index(1)] if 1 in por_nome else candidatas[0]
+        p2 = candidatas[por_nome.index(2)] if 2 in por_nome else candidatas[1]
+        # Heurística: Q4 (baixo-dir) escuro costuma ser a Prancha 2 (fechamento).
+        escura = [f for f in candidatas if brilho_br(Image.open(f)) < 80]
+        if len(escura) == 1 and escura[0] != p2:
+            print(f"AVISO: nome diz {p2.name}=Prancha 2, mas Q4 escuro é {escura[0].name}; "
+                  "usando a heurística. Confira visualmente!")
+            p2 = escura[0]
+            p1 = candidatas[0] if candidatas[1] == p2 else candidatas[1]
+        if p1_explicita:
+            p1 = Path(p1_explicita)
+            p2 = candidatas[0] if candidatas[1] == p1 else candidatas[1]
+        if p2_explicita:
+            p2 = Path(p2_explicita)
+            p1 = candidatas[0] if candidatas[1] == p2 else candidatas[1]
+
+    if p3_explicita:
+        p3 = Path(p3_explicita)
+    elif candidatas3:
+        p3 = candidatas3[0]
+    else:
+        p3 = None
+    # Nunca reaproveita o mesmo arquivo já usado como Prancha 1 ou 2.
+    if p3 is not None and Path(p3) in (Path(p1), Path(p2)):
+        p3 = None
+
+    sufixo3 = f" | Prancha 3 = {p3.name}" if p3 else ""
+    print(f"Prancha 1 = {p1.name} | Prancha 2 = {p2.name}{sufixo3}")
+    return p1, p2, p3
 
 
 def fatiar(im, quadrante, lado, modo, topo_frac, base_frac):
     w, h = im.size
     mx, my = w // 2, h // 2
     caixas = {"Q1": (0, 0, mx, my), "Q2": (mx, 0, w, my),
-              "Q3": (0, my, mx, h), "Q4": (mx, my, w, h)}
+              "Q3": (0, my, mx, h), "Q4": (mx, my, w, h),
+              # Prancha 3 (2x1): 2 colunas cobrindo a altura inteira.
+              "C1": (0, 0, mx, h), "C2": (mx, 0, w, h)}
     q = im.crop(caixas[quadrante])
     if lado == "esq":
         q = q.crop((0, 0, q.width // 2, q.height))
@@ -227,7 +269,7 @@ def aparar(rgba, margem=12):
 
 
 def folha_check(saidas, destino):
-    """7 PNGs lado a lado sobre quadriculado, com nome embaixo de cada um."""
+    """PNGs lado a lado sobre quadriculado, com nome embaixo de cada um."""
     altura, rotulo_h, gap = 420, 36, 16
     imgs = []
     for s in saidas:
@@ -266,22 +308,28 @@ def main():
                     help="--modo com-texto: fração do topo a remover (0.30-0.36)")
     ap.add_argument("--base-frac", type=float, default=0.12,
                     help="--modo com-texto: fração da base a remover (0.12-0.15)")
-    ap.add_argument("--prancha1"); ap.add_argument("--prancha2")
+    ap.add_argument("--prancha1"); ap.add_argument("--prancha2"); ap.add_argument("--prancha3")
     ap.add_argument("--check", action="store_true", help="gera out/<produto>_recortes_check.png")
     ap.add_argument("--pular-existentes", action="store_true",
                     help="não refaz PNGs que já estão na pasta de saída")
     args = ap.parse_args()
 
-    spec = SPECS.get(args.produto) or spec_generico()
+    # A spec customizada (ex.: balanca_01) é preservada integralmente.
+    spec_custom = SPECS.get(args.produto)
+    spec_base = spec_custom if spec_custom else spec_generico(tem_prancha3=True)
     saida_dir = RAIZ / "public" / "assets" / args.produto
     saida_dir.mkdir(parents=True, exist_ok=True)
-    ignorar = {i["saida"] for i in spec}
+    ignorar = {i["saida"] for i in spec_base}
     arquivos = achar_pranchas(args.produto, ignorar)
-    p1, p2 = classificar(arquivos, args.prancha1, args.prancha2)
+    p1, p2, p3 = classificar(arquivos, args.prancha1, args.prancha2, args.prancha3)
     pranchas = {1: Image.open(p1).convert("RGB"), 2: Image.open(p2).convert("RGB")}
+    if p3:
+        pranchas[3] = Image.open(p3).convert("RGB")
     for n, im in pranchas.items():
         print(f"Prancha {n}: {im.width}x{im.height}")
 
+    # Só inclui os frames 09/10 quando existir uma terceira prancha real.
+    spec = spec_custom or spec_generico(tem_prancha3=p3 is not None)
     modelo = BiRefNet(args.modelo)
     gerados = []
     for item in spec:

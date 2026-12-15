@@ -31,6 +31,8 @@ import {
 import {PRODUTO_BALANCA} from './produtos/balanca';
 import {PRODUTO_BALANCA_01} from './produtos/balanca_01/dados';
 import {Balanca01Composicao} from './produtos/balanca_01/Balanca01Composicao';
+import {PRODUTO_PROJETOR_HY300} from './produtos/projetor_hy300/dados';
+import {ProjetorHy300Composicao} from './produtos/projetor_hy300/ProjetorHy300Composicao';
 
 const FPS = 30;
 const WIDTH = 1080;
@@ -327,6 +329,16 @@ export const RemotionRoot: React.FC = () => (
       width={WIDTH}
       height={HEIGHT}
       defaultProps={{}}
+    />
+    <Composition
+      id="ProjetorHy300"
+      component={ProjetorHy300Composicao}
+      durationInFrames={PRODUTO_PROJETOR_HY300.duracaoTotalFrames}
+      fps={PRODUTO_PROJETOR_HY300.fps ?? FPS}
+      width={WIDTH}
+      height={HEIGHT}
+      defaultProps={{config: PRODUTO_PROJETOR_HY300, palcoTema: 'claroColorido'}}
+      calculateMetadata={calcularMetadataChassi}
     />
   </>
 );

@@ -6,6 +6,8 @@
   2. `src/layouts/ChassiRaioX.tsx` e `src/temas/palcos.ts`
   3. `package.json`, `scripts/processar_pranchas.py` e `scripts/gerar_locucao.js`
 - **IGNORAR instruções conflitantes de docs legados** (`CLAUDE.md`, `CONTEXTO_MESTRE.md.md` e seções antigas do `fábrica-de-vídeos---arquivo-cérebro.md`) sobre: layout `42/5/53` (`800/900`), régua `ANÁLISE REAL`, `ChassiV6.tsx`, proibição de botão laranja no CTA, `locucao.wav` e `--scale=0.25`. O padrão ativo é **50/50 (`1080×1920`, `splitY = 960`, `30 fps`)**, barra **`RAIO-X | XX%`**, tema **`claroColorido`** e áudio **`locucao.mp3`**.
+- **ANTES de abrir ou editar `src/layouts/ChassiRaioX.tsx` (5.901 linhas), leia `MAPA_CODIGO.md`** — índice escaneável com os números de linha exatos dos blocos (constantes de escala, renderizadores, barra/scanner Raio-X, metade inferior/takes e pílulas).
+- `MAPA_CODIGO.md` também mapeia os arquivos principais e aponta `verify.js` (`testes/`) e `novo-produto.mjs` (inexistente); não altere o chassi sem antes consultar esse mapa.
 
 ## 2. Ambiente e Escopo de Edição (TRAVADO)
 - **Pasta temporária:** sempre definir `TEMP`, `TMP` e `npm_config_cache` para `F:\TikTok_Lab_Produtos\tmp_render`. Nunca gravar arquivos temporários em `C:\`.
@@ -23,7 +25,9 @@
    node scripts/gerar_locucao.js <produto>
    ```
    (Usa `s3-pro`, `speed: 1.3`, MP3 192kbps em `public/assets/<produto>/locucao.mp3`).
-3. **Medir a duração real do áudio via `ffprobe`** (`duracaoTotalFrames = Math.ceil(duracaoSeg * 30)`).
+3. **Medir a duração real e mapear timestamps reais do áudio oficial (`.wav`/`.mp3`) antes de criar `dados.ts`:**
+   - **Respiro inicial obrigatório em WAV aparado:** manter **~150–170 ms** (ex.: `167 ms` / 5 frames a 30 fps via `adelay=167:all=1` no FFmpeg, preservando `pcm_s16le`, 44100 Hz, mono) de silêncio limpo no início de qualquer WAV aparado para evitar que players/feed do TikTok engulam a primeira sílaba da locução (mantendo a entrada visual da Cena 01 no frame `0`).
+   - **Sincronia obrigatória pelo áudio real:** NUNCA estimar frames de corte no olhômetro; antes de criar qualquer `dados.ts`, mapear os timestamps reais das falas e pausas no arquivo de áudio oficial (`.wav`/`.mp3`) (`duracaoTotalFrames = Math.ceil(duracaoSeg * 30)` e corte de cada cena apenas após o término completo da frase correspondente).
 4. **Só depois** preencher `inicio`/`fim` das cenas, marcos internos, `picosTremor`, `cortinaTransicao`, `cortinaRaioX`, `takesInferiores`, `flashes` e `sfx` em `dados.ts`.
 5. Registrar a composição em `src/Root.tsx` obrigatoriamente com `calculateMetadata={calcularMetadataChassi}`.
 
@@ -62,14 +66,19 @@
    npm run verificar
    ```
    Ambos devem passar com **0 erros** (e `8 PASS, 0 FAIL` no `verificar`, preservando o baseline SHA-256).
-2. **Render obrigatório em RASCUNHO primeiro (NUNCA rodar `render:final` sem aprovação):**
-   ```powershell
-   npm run render:rascunho -- <CompositionId> --output=tmp_render/<produto>_rascunho.mp4
-   ```
-3. **Auto-auditoria visual de stills:** extrair stills PNG em `tmp_render/` com `npx remotion still <CompositionId> tmp_render/f_<N>.png --frame=<N>` cobrindo:
+2. **Render de vídeo (prévia ou final) exclusivo em `F:\TikTok_Lab_Produtos\motor_vendas_v2\out\`:**
+   - Todo vídeo renderizado (prévia ou final) deve ser salvo **exclusivamente** em `F:\TikTok_Lab_Produtos\motor_vendas_v2\out\` (ex.: `--output=out/<produto>_previa.mp4` e `--output=out/<produto>_final.mp4`). NUNCA rodar `render:final` sem aprovação explícita.
+3. **Auto-auditoria visual de stills:** extrair stills PNG em `F:\TikTok_Lab_Produtos\tmp_render\` com `npx remotion still <CompositionId> F:\TikTok_Lab_Produtos\tmp_render\f_<N>.png --frame=<N>` cobrindo:
    - Frame `0` e impacto do gancho
    - 1 frame de cada cena do miolo (checar fonte `Anton`, contraste e não-colisão com HUD/pílulas)
    - Entrada e meio da `cortinaRaioX` (checar etiquetas na safe zone e take correto)
-   - Último frame do fechamento/CTA (checar ausência de fade vazio e seta apontando para o canto inferior esquerdo)
-4. Só entregar ao usuário após inspecionar visualmente os PNGs, corrigir qualquer defeito encontrado e informar o caminho da pasta separado do nome do arquivo em `tmp_render/`.
+   - Último frame do fechamento/CTA (checar ausência de fade vazio e seta nascendo abaixo do botão CTA com ponta 100% visível acima da barra `RAIO-X`, apontando para o canto inferior esquerdo)
+4. **Caminhos absolutos no relatório final:** em todo relatório final, informar **SEMPRE** o caminho absoluto completo no Windows (`F:\TikTok_Lab_Produtos\motor_vendas_v2\...` ou `F:\TikTok_Lab_Produtos\tmp_render\...`) de todos os arquivos criados, alterados ou renderizados, só entregando ao usuário após inspecionar visualmente os PNGs e corrigir qualquer defeito encontrado.
 5. **Render final (`npm run render:final`):** executar **somente** após aprovação explícita (`"aprovado"`).
+
+## 9. Assinatura Visual e Mapeamento Semântico (REGRAS PERMANENTES)
+9.1. **RAIO-X OBRIGATÓRIO:** Todo vídeo do canal deve conter **1 a 2 ativações reais** do modo Raio-X (a barra divisória `• RAIO-X` sobe/varre a tela para exibir a prova real do produto em **tela cheia**, com grade técnica e feixe scanner, retornando ao 50/50 depois) nos momentos de maior impacto visual da locução. **É proibido entregar vídeo 100% estático em 50/50.** O efeito deve ser sincronizado à frase de prova — nunca ligado no olhômetro. Como o chassi aceita apenas uma `cortinaRaioX` por config, momentos adicionais devem ser implementados como overlays exclusivos dentro de `src/produtos/<produto>/`, sem alterar `ChassiRaioX.tsx` nem a `Balanca01`.
+9.2. **MAPEAMENTO SEMÂNTICO DE TAKES:** É **proibido** concatenar takes da pasta `takes/` em ordem cega. Antes de editar qualquer `dados.ts`, o agente deve extrair 1–2 frames de cada take via FFmpeg (ou usar nomes de arquivo descritivos) e **mapear explicitamente cada take à cena cuja fala corresponde ao que acontece no vídeo**, documentando o intervalo de frames de origem (`startFrom`) usado em cada trecho. Takes com trechos mortos (lente escura/borrada, pausas, mudanças de cena) devem ser cortados com `startFrom`/`endAt`; nunca "queimar" um trecho de prova (giro, projeção, tela cheia) antes da frase correspondente.
+9.3. **INVENTÁRIO POR PRANCHA:** Antes de montar 50/50, gerar `out/takes_mapa_visual.jpg` (e `out/takes_inventario.txt`) com TODOS os arquivos de `takes/` e mapear cada take gravado à cena da fala correspondente (proibido ignorar takes gravados).
+9.4. **TROCA SINCRONIZADA E GANCHO ÚNICO:** Cortes da metade inferior acompanham as viradas do topo; o take do gancho (Cena 01) nunca se repete — a Cena 02 corta imediatamente para a melhor prova visual do produto.
+9.5. **CONTINUIDADE SEM LOOP:** Se um mesmo take cobrir duas cenas seguidas ou reaparecer, avançar `startFrom` (ou usar `continuo: true`) para não reiniciar do zero.

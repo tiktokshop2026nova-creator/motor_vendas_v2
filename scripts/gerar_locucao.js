@@ -1,7 +1,7 @@
 // Locucao automatica via Fish Audio (s3-pro pago padrao), com multi-takes para escolha.
 // Uso:
-//   node scripts/gerar_locucao.js <produto>              -> 1 take MP3 puro da API s3-pro speed 1.3 (sem reencode): public/assets/<produto>/locucao.mp3
-//   node scripts/gerar_locucao.js <produto> --speed=1.4  -> idem com speed 1.4 (override da esteira)
+//   node scripts/gerar_locucao.js <produto>              -> 1 take MP3 puro da API s3-pro speed 1.0 (natural, sem reencode): public/assets/<produto>/locucao.mp3
+//   node scripts/gerar_locucao.js <produto> --speed=1.3  -> idem com speed 1.3 (override da esteira)
 //   node scripts/gerar_locucao.js <produto> --takes=3    -> public/assets/<produto>/takes/locucao_v1..v3.mp3
 //   node scripts/gerar_locucao.js <produto> --escolher=3 -> copia takes/locucao_v3.mp3 (ou .wav legado) para locucao.mp3
 //   node scripts/gerar_locucao.js <produto> --teste-perfis -> 4 velocidades em takes/vel_130..vel_180.wav (legado WAV)
@@ -19,9 +19,11 @@ const RAIZ = path.resolve(__dirname, '..');
 const FISH_TTS_URL = 'https://api.fish.audio/v1/tts';
 const MAX_TAKES = 20;
 const MODELO_PADRAO = 's3-pro'; // pago, padrao DEFINITIVO travado (header HTTP "model")
-const SPEED_PADRAO = 1.3; // velocidade padrao DEFINITIVA travada da esteira; override via --speed=1.4
+const SPEED_PADRAO = 1.0; // velocidade natural (sem aceleracao, igual ao site do Fish Audio); override via --speed=N
 // Configuracao limpa validada/travada (MP3 puro direto da API, sem pos-processamento/reencode):
-const CONFIG_LIMPA = { format: 'mp3', mp3_bitrate: 192, sample_rate: 44100, normalize: true, temperature: 0.7, top_p: 0.7 };
+// Sem temperature/top_p no payload: API usa os padroes nativos do s3-pro (iguais ao site).
+// latency 'normal' explicita, como na geracao do site.
+const CONFIG_LIMPA = { format: 'mp3', mp3_bitrate: 192, sample_rate: 44100, normalize: true, latency: 'normal' };
 
 // Teste de velocidade: so a velocidade (prosody.speed) varia; voz/modelo/temperatura fixos.
 const PERFIS = [
@@ -61,7 +63,7 @@ function lerEnv() {
 function mostrarUso() {
   console.log('Uso: node scripts/gerar_locucao.js <produto> [--takes=N] [--speed=1.3] [--escolher=N] [--texto "..."]');
   console.log('  <produto>        ex.: balanca_01, oculos_01 (le src/produtos/<produto>/locucao.txt)');
-  console.log('  --speed=N        velocidade da esteira (padrao 1.3; ex.: --speed=1.4)');
+  console.log('  --speed=N        velocidade da esteira (padrao 1.0 - natural; ex.: --speed=1.3)');
   console.log('  --takes=N        gera N versoes MP3 limpas (padrao 1). N=1 -> locucao.mp3; N>1 -> takes/locucao_v1..vN.mp3');
   console.log('  --escolher=N     copia takes/locucao_vN.mp3 (ou .wav legado) para public/assets/<produto>/locucao.mp3 (nao chama a API)');
   console.log('  --teste-perfis   gera 4 velocidades (vel_130, vel_145, vel_160, vel_180) em takes/vel_XXX.wav (legado)');
@@ -129,8 +131,7 @@ async function gerarUmTakeFishAudio(texto, cfg, indiceTake, perfil = null, limpo
         mp3_bitrate: 192,
         sample_rate: 44100,
         normalize: true,
-        temperature: 0.7,
-        top_p: 0.7,
+        latency: 'normal',
         reference_id: cfg.voiceId,
         prosody: { speed: perfil ? perfil.speed : SPEED_PADRAO, volume: 0 },
       }
