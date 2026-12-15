@@ -1,4 +1,4 @@
-node_modules
+node_modules/
 out/
 tmp_render/
 *.mp4
@@ -9,9 +9,11 @@ tmp_render/
 *.wav
 *.log
 .DS_Store
+Thumbs.db
 *.local.json
 *.local.ts
 .env
+.env.*
 *.pem
 dist
 build
