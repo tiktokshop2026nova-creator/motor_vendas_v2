@@ -33,6 +33,11 @@ import {PRODUTO_BALANCA_01} from './produtos/balanca_01/dados';
 import {Balanca01Composicao} from './produtos/balanca_01/Balanca01Composicao';
 import {PRODUTO_PROJETOR_HY300} from './produtos/projetor_hy300/dados';
 import {ProjetorHy300Composicao} from './produtos/projetor_hy300/ProjetorHy300Composicao';
+import {
+  ProjetorHy300Shotcraft,
+  SHOTCRAFT_COMPOSITION_DURACAO,
+  SHOTCRAFT_COMPOSITION_FPS,
+} from './compositions/ProjetorHy300Shotcraft';
 
 const FPS = 30;
 const WIDTH = 1080;
@@ -339,6 +344,15 @@ export const RemotionRoot: React.FC = () => (
       height={HEIGHT}
       defaultProps={{config: PRODUTO_PROJETOR_HY300, palcoTema: 'claroColorido'}}
       calculateMetadata={calcularMetadataChassi}
+    />
+    <Composition
+      id="ProjetorHy300Shotcraft"
+      component={ProjetorHy300Shotcraft}
+      durationInFrames={SHOTCRAFT_COMPOSITION_DURACAO}
+      fps={SHOTCRAFT_COMPOSITION_FPS}
+      width={WIDTH}
+      height={HEIGHT}
+      defaultProps={{}}
     />
   </>
 );
