@@ -38,7 +38,6 @@ export const CenaVisorColheres: React.FC<CenaVisorColheresProps> = ({
   }
 
   const local = frame - inicio;
-  const duracao = Math.max(1, fim - inicio);
 
   // Entradas com spring suave/firme
   const entradaGeral = spring({
@@ -100,8 +99,6 @@ export const CenaVisorColheres: React.FC<CenaVisorColheresProps> = ({
       })
     : 0;
 
-  const saidaFade = interpolate(local, [duracao - 6, duracao], [1, 0], CLAMP);
-
   // Flutuacao sutil das colheres
   const flutuaEsq = Math.sin(local * 0.14) * 4;
   const flutuaDir = Math.sin(local * 0.14 + 1.4) * 4;
@@ -127,7 +124,6 @@ export const CenaVisorColheres: React.FC<CenaVisorColheresProps> = ({
         overflow: 'hidden',
         backgroundColor: '#121417',
         backgroundImage: 'linear-gradient(180deg, #121417 0%, #0C1018 100%)',
-        opacity: saidaFade,
         zIndex: 24,
       }}
     >
