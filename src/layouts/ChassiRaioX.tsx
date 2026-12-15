@@ -272,7 +272,7 @@ export interface CenaConfrontoDuploConfig {
   readonly esquerda: ObjetoConfrontoConfig;
   readonly direita: ObjetoConfrontoConfig;
   readonly simboloImpacto: {
-    readonly simbolo: string;
+    readonly simbolo?: string;
     readonly frameInicio: number;
     readonly framePulsoInicio: number;
     readonly x: number;
@@ -315,6 +315,10 @@ export interface CenaDoisTemposFocoConfig {
   readonly inicio: number;
   readonly fim: number;
   readonly palco: NomePalco;
+  readonly seloEsquerdo?: string;
+  readonly seloDireito?: string;
+  readonly rotuloDado?: string;
+  readonly mostrarBarraBateria?: boolean;
   readonly tempo1: {
     readonly inicio: number;
     readonly fim: number;
@@ -324,6 +328,8 @@ export interface CenaDoisTemposFocoConfig {
     readonly top?: number;
     readonly src: string;
     readonly tamanho?: number;
+    readonly seloEsquerdo?: string;
+    readonly mostrarBarraBateria?: boolean;
   };
   readonly tempo2: {
     readonly inicio: number;
@@ -336,7 +342,11 @@ export interface CenaDoisTemposFocoConfig {
     readonly src: string;
     readonly tamanho?: number;
     readonly valorExato?: number;
+    readonly valorInicial?: number;
     readonly sufixo?: string;
+    readonly unidade?: string;
+    readonly seloDireito?: string;
+    readonly rotuloDado?: string;
   };
 }
 
@@ -347,6 +357,7 @@ export interface CenaCtaFechamentoConfig {
   readonly fim: number;
   readonly palco: 'cta_escuro';
   readonly variante?: 'completo' | 'fechamento_conteudo' | 'cta_puro';
+  readonly seloSuperior?: string;
   readonly titulo: string;
   readonly tituloDestaque?: string;
   readonly subtitulo?: string;
@@ -402,6 +413,7 @@ export interface ProdutoVideoConfig {
   readonly id: string;
   readonly nomeProduto: string;
   readonly palcoTema?: PalcoTema;
+  readonly efeitoAbertura?: 'nenhum' | 'tremor_impacto';
   readonly audio?: string;
   readonly audioVolume?: number;
   readonly duracaoTotalFrames: number;
@@ -2770,6 +2782,7 @@ const RenderizadorCenaConfrontoDuplo: React.FC<{
 
   const fontSizeTitulo = cena.titulo.fontSize ?? 100;
   const tamSimbolo = cena.simboloImpacto.tamanho ?? 150;
+  const simboloTexto = (cena.simboloImpacto.simbolo ?? '≠').trim() || '≠';
 
   const renderRotulo = (
     obj: ObjetoConfrontoConfig,
@@ -2966,6 +2979,7 @@ const RenderizadorCenaConfrontoDuplo: React.FC<{
             zIndex: 6,
           }}
         >
+          {simboloTexto === '≠' ? (
             <svg width={tamSimbolo} height={tamSimbolo} viewBox="0 0 150 150" fill="none">
               <defs>
                 <linearGradient
@@ -3015,7 +3029,44 @@ const RenderizadorCenaConfrontoDuplo: React.FC<{
                 strokeLinecap="round"
               />
             </svg>
-          </div>
+          ) : (
+            <div
+              style={{
+                width: '100%',
+                height: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <div
+                style={{
+                  minWidth: Math.round(tamSimbolo * 0.78),
+                  height: Math.round(tamSimbolo * 0.78),
+                  padding: simboloTexto.length > 1 ? '0 22px' : 0,
+                  borderRadius: 999,
+                  background: 'linear-gradient(180deg, #FF5252 0%, #EF4444 55%, #B91C1C 100%)',
+                  border: '3.5px solid rgba(255, 255, 255, 0.72)',
+                  boxShadow: '0 8px 0 #7F1D1D, 0 18px 34px rgba(15, 23, 42, 0.34)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#FFFFFF',
+                  fontFamily: CHASSI_FONT_ANTON,
+                  fontSize: Math.round(
+                    tamSimbolo * (simboloTexto.length > 2 ? 0.34 : simboloTexto.length > 1 ? 0.42 : 0.56),
+                  ),
+                  lineHeight: 1,
+                  textTransform: 'uppercase',
+                  textShadow: '0 3px 0 #7F1D1D',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {simboloTexto}
+              </div>
+            </div>
+          )}
+        </div>
       ) : null}
     </div>
   );
@@ -3674,17 +3725,72 @@ const RenderizadorCenaDoisTemposFoco: React.FC<{
       ? calcularPulsoSuave(frame, t2.frameTrava + 6, 0.22, 0.025)
       : 1;
 
-  const valorExato = t2.valorExato ?? 150;
-  const sufixoValor = t2.sufixo ?? 'g';
+  const valorExato = t2.valorExato ?? t2.valorInicial ?? 150;
+  const sufixoValor = t2.unidade ?? t2.sufixo ?? 'g';
   const progressoContador = interpolate(
     frame,
     [t2.inicio, t2.frameTrava],
     [0, 1],
     {...CHASSI_CLAMP, easing: Easing.in(Easing.quad)},
   );
+  const inicioContador =
+    t2.valorExato !== undefined && t2.valorInicial !== undefined ? t2.valorInicial : 4;
   const valorContador = travadoTempo2
     ? valorExato
-    : Math.max(4, Math.round(progressoContador * valorExato));
+    : t2.valorExato !== undefined && t2.valorInicial !== undefined
+      ? Math.round(inicioContador + progressoContador * (valorExato - inicioContador))
+      : Math.max(4, Math.round(progressoContador * valorExato));
+
+  const seloEsquerdo = t1.seloEsquerdo ?? cena.seloEsquerdo ?? '5% CRÍTICO';
+  const seloDireito = t2.seloDireito ?? cena.seloDireito ?? '0.1g PRECISÃO';
+  const rotuloDado = t2.rotuloDado ?? cena.rotuloDado ?? 'DADO EXATO';
+  const mostrarBarraBateria = t1.mostrarBarraBateria ?? cena.mostrarBarraBateria ?? true;
+
+  const pilulasTempo1: readonly HudPilulaConfig[] = seloEsquerdo
+    ? [
+        {
+          texto: seloEsquerdo,
+          corPonto: '#EF4444',
+          x: 72,
+          y: 424,
+          anchorX: 178,
+          anchorY: 476,
+          alvoX: 252,
+          alvoY: 586,
+        },
+      ]
+    : [];
+
+  const pilulasTempo2: readonly HudPilulaConfig[] = [
+    ...(seloDireito
+      ? [
+          {
+            texto: seloDireito,
+            corPonto: '#10B981',
+            x: 76,
+            y: 454,
+            anchorX: 250,
+            anchorY: 500,
+            alvoX: 374,
+            alvoY: 546,
+          },
+        ]
+      : []),
+    ...(rotuloDado
+      ? [
+          {
+            texto: rotuloDado,
+            corPonto: '#059669',
+            x: 682,
+            y: 760,
+            anchorX: 682,
+            anchorY: 786,
+            alvoX: 676,
+            alvoY: 724,
+          },
+        ]
+      : []),
+  ];
 
   const tam1 = t1.tamanho ?? 700;
   const tam1Escalado = Math.round(tam1 * 1.18 * 1.15);
@@ -3765,7 +3871,7 @@ const RenderizadorCenaDoisTemposFoco: React.FC<{
               left: '50%',
               top: 632,
               width: tam1Escalado,
-              height: batH + 34,
+              height: mostrarBarraBateria ? batH + 34 : batH,
               opacity: t1Bat.opacity,
               transform: `translate(-50%, -50%) translateY(${t1Bat.y + t1ExitY}px) rotate(${t1Tilt}deg) scale(${t1Bat.scale * t1ScaleDrain})`,
               transformOrigin: '50% 50%',
@@ -3783,43 +3889,34 @@ const RenderizadorCenaDoisTemposFoco: React.FC<{
                 filter: 'drop-shadow(0 16px 24px rgba(15, 23, 42, 0.24))',
               }}
             />
-            <div
-              style={{
-                marginTop: 10,
-                width: 280,
-                height: 14,
-                borderRadius: 999,
-                backgroundColor: 'rgba(15, 23, 42, 0.14)',
-                border: '1px solid rgba(15, 23, 42, 0.16)',
-                overflow: 'hidden',
-              }}
-            >
+            {mostrarBarraBateria ? (
               <div
                 style={{
-                  width: `${t1CargaPct}%`,
-                  height: '100%',
+                  marginTop: 10,
+                  width: 280,
+                  height: 14,
                   borderRadius: 999,
-                  backgroundColor: '#EF4444',
+                  backgroundColor: 'rgba(15, 23, 42, 0.14)',
+                  border: '1px solid rgba(15, 23, 42, 0.16)',
+                  overflow: 'hidden',
                 }}
-              />
-            </div>
+              >
+                <div
+                  style={{
+                    width: `${t1CargaPct}%`,
+                    height: '100%',
+                    borderRadius: 999,
+                    backgroundColor: '#EF4444',
+                  }}
+                />
+              </div>
+            ) : null}
           </div>
 
           <HudQuadroTecnico
             progresso={hudProg1}
             corAcento="rgba(239, 68, 68, 0.82)"
-            pilulas={[
-              {
-                texto: '5% CRÍTICO',
-                corPonto: '#EF4444',
-                x: 72,
-                y: 424,
-                anchorX: 178,
-                anchorY: 476,
-                alvoX: 252,
-                alvoY: 586,
-              },
-            ]}
+            pilulas={pilulasTempo1}
           />
         </div>
       ) : (
@@ -3993,28 +4090,7 @@ const RenderizadorCenaDoisTemposFoco: React.FC<{
           <HudQuadroTecnico
             progresso={hudProg2}
             corAcento="rgba(16, 185, 129, 0.84)"
-            pilulas={[
-              {
-                texto: '0.1g PRECISÃO',
-                corPonto: '#10B981',
-                x: 76,
-                y: 454,
-                anchorX: 250,
-                anchorY: 500,
-                alvoX: 374,
-                alvoY: 546,
-              },
-              {
-                texto: 'DADO EXATO',
-                corPonto: '#059669',
-                x: 682,
-                y: 760,
-                anchorX: 682,
-                anchorY: 786,
-                alvoX: 676,
-                alvoY: 724,
-              },
-            ]}
+            pilulas={pilulasTempo2}
           />
         </div>
       )}
@@ -4352,6 +4428,8 @@ const RenderizadorCenaCtaFechamento: React.FC<{
   const radar2Op = (1 - radar2T) * 0.42;
   const sheenPct = ((local % 36) / 36) * 180 - 40;
 
+  const seloSuperior = cena.seloSuperior ?? 'PRECISÃO REAL • 0.1G';
+
   return (
     <div
       style={{
@@ -4371,46 +4449,48 @@ const RenderizadorCenaCtaFechamento: React.FC<{
       }}
     >
       {/* Pílula técnica discreta acima do título para equilibrar o espaço vazio do topo */}
-      <div
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 10,
-          padding: '8px 22px',
-          borderRadius: 999,
-          backgroundColor: 'rgba(255, 255, 255, 0.06)',
-          backdropFilter: 'blur(8px)',
-          WebkitBackdropFilter: 'blur(8px)',
-          border: '1px solid rgba(255, 255, 255, 0.18)',
-          boxShadow: '0 8px 20px rgba(0, 0, 0, 0.28)',
-          opacity: chegada.opacity,
-          transform: `translateY(${chegada.y}px)`,
-        }}
-      >
-        <span
+      {seloSuperior ? (
+        <div
           style={{
-            width: 8,
-            height: 8,
-            borderRadius: '50%',
-            backgroundColor: '#10B981',
-            boxShadow: '0 0 8px rgba(16, 185, 129, 0.85)',
-            flexShrink: 0,
-          }}
-        />
-        <span
-          style={{
-            fontFamily: CHASSI_FONT_INTER,
-            fontSize: 21,
-            fontWeight: 700,
-            letterSpacing: 2.6,
-            color: '#F5F4F0',
-            textTransform: 'uppercase',
-            whiteSpace: 'nowrap',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 10,
+            padding: '8px 22px',
+            borderRadius: 999,
+            backgroundColor: 'rgba(255, 255, 255, 0.06)',
+            backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
+            border: '1px solid rgba(255, 255, 255, 0.18)',
+            boxShadow: '0 8px 20px rgba(0, 0, 0, 0.28)',
+            opacity: chegada.opacity,
+            transform: `translateY(${chegada.y}px)`,
           }}
         >
-          PRECISÃO REAL • 0.1G
-        </span>
-      </div>
+          <span
+            style={{
+              width: 8,
+              height: 8,
+              borderRadius: '50%',
+              backgroundColor: '#10B981',
+              boxShadow: '0 0 8px rgba(16, 185, 129, 0.85)',
+              flexShrink: 0,
+            }}
+          />
+          <span
+            style={{
+              fontFamily: CHASSI_FONT_INTER,
+              fontSize: 21,
+              fontWeight: 700,
+              letterSpacing: 2.6,
+              color: '#F5F4F0',
+              textTransform: 'uppercase',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {seloSuperior}
+          </span>
+        </div>
+      ) : null}
 
       <div
         style={{
@@ -5407,6 +5487,7 @@ const FlashOverlayChassi: React.FC<{
 export type ChassiRaioXProps = {
   config: ProdutoVideoConfig;
   palcoTema?: PalcoTema;
+  efeitoAbertura?: 'nenhum' | 'tremor_impacto';
 };
 
 const renderizarCena = (
@@ -5446,7 +5527,11 @@ const renderizarCena = (
   }
 };
 
-export const ChassiRaioX: React.FC<ChassiRaioXProps> = ({config, palcoTema}) => {
+export const ChassiRaioX: React.FC<ChassiRaioXProps> = ({
+  config,
+  palcoTema,
+  efeitoAbertura,
+}) => {
   useChecagemPngsChassi(config);
   const midia = useMidiaMetadataChassi(config);
   const frame = useCurrentFrame();
@@ -5454,6 +5539,13 @@ export const ChassiRaioX: React.FC<ChassiRaioXProps> = ({config, palcoTema}) => 
   const {largura, splitY} = CHASSI_DIMENSOES;
   const palcos = obterPalcosTema(palcoTema ?? config.palcoTema ?? 'claroColorido');
   const shake = calcularTremorPico(frame, config.picosTremor);
+  const efeitoAberturaAtivo = efeitoAbertura ?? config.efeitoAbertura ?? 'nenhum';
+  const ampShakeAbertura =
+    efeitoAberturaAtivo === 'tremor_impacto' && frame < 16 ? 10 * Math.exp(-frame / 4) : 0;
+  const shakeAberturaX = Math.sin(frame * 2.6) * ampShakeAbertura;
+  const shakeAberturaY = Math.cos(frame * 3.0) * ampShakeAbertura * 0.65;
+  const shakeTotalX = shake.x + shakeAberturaX;
+  const shakeTotalY = shake.y + shakeAberturaY;
 
   const timeline = React.useMemo(
     () => sincronizarCenasComAudio(config, midia.audioDuracaoSeg, midia.cenaAudioDuracoesSeg),
@@ -5545,7 +5637,7 @@ export const ChassiRaioX: React.FC<ChassiRaioXProps> = ({config, palcoTema}) => 
         style={{
           position: 'absolute',
           inset: 0,
-          transform: `translate3d(${shake.x}px, ${shake.y}px, 0) rotate(${shake.rot}deg) scale(${shake.scale})`,
+          transform: `translate3d(${shakeTotalX}px, ${shakeTotalY}px, 0) rotate(${shake.rot}deg) scale(${shake.scale})`,
           transformOrigin: '50% 50%',
         }}
       >
