@@ -38,6 +38,11 @@ import {
   SHOTCRAFT_COMPOSITION_DURACAO,
   SHOTCRAFT_COMPOSITION_FPS,
 } from './compositions/ProjetorHy300Shotcraft';
+import {
+  ProjetorHy300Bayram,
+  BAYRAM_COMPOSITION_DURACAO,
+  BAYRAM_COMPOSITION_FPS,
+} from './compositions/ProjetorHy300Bayram';
 
 const FPS = 30;
 const WIDTH = 1080;
@@ -350,6 +355,15 @@ export const RemotionRoot: React.FC = () => (
       component={ProjetorHy300Shotcraft}
       durationInFrames={SHOTCRAFT_COMPOSITION_DURACAO}
       fps={SHOTCRAFT_COMPOSITION_FPS}
+      width={WIDTH}
+      height={HEIGHT}
+      defaultProps={{}}
+    />
+    <Composition
+      id="ProjetorHy300Bayram"
+      component={ProjetorHy300Bayram}
+      durationInFrames={BAYRAM_COMPOSITION_DURACAO}
+      fps={BAYRAM_COMPOSITION_FPS}
       width={WIDTH}
       height={HEIGHT}
       defaultProps={{}}
