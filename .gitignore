@@ -18,3 +18,9 @@ Thumbs.db
 dist
 build
 *.tsbuildinfo
+
+# Assets do projetor_hy300 precisam versionar para o render na nuvem
+!public/assets/projetor_hy300/*.mp3
+!public/assets/projetor_hy300/*.wav
+!public/assets/projetor_hy300/takes/*.mov
+!public/assets/projetor_hy300/takes/*.MOV
