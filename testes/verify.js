@@ -129,17 +129,35 @@ run('8. compliance', () => {
   return 'COMPLIANCE OK';
 });
 
+// 9-14. producao a-f (src/Root.tsx): helper testes/verificar-producao.ts imprime arquivo+motivo e sai != 0
+for (const [num, letra, rotulo] of [
+  [9, 'a', 'ChassiRaioX+calcularMetadataChassi'],
+  [10, 'b', '<Composition> so em Root.tsx/RootLab.tsx'],
+  [11, 'c', 'locucao.txt sem placeholder/colchetes'],
+  [12, 'd', 'assets referenciados existem'],
+  [13, 'e', 'cenas sem lacuna/sobreposicao'],
+  [14, 'f', 'dados.ts sem TODO/vazio'],
+]) {
+  run(`${num}. producao-${letra} (${rotulo})`, () => {
+    execSync(`npx tsx testes/verificar-producao.ts ${letra}`, { stdio: 'inherit', timeout: 180000 });
+    return 'OK';
+  });
+}
+
 // 4. visual (por último) - renderiza sempre
-run('4. visual (SHA256)', () => {
+// ATENCAO: baseline gerado do estado atual (2026-12-16) INCLUI o recorte defeituoso do Raio-X
+// do HY300 (frames 386-468; o frame 420 esta dentro da faixa). Regenerar com
+// `node testes/atualizar-baseline.js` depois que o recorte for corrigido.
+run('4. visual ProjetorHy300 (SHA256)', () => {
   const baselineDir = 'testes/baseline';
   const outDir = 'out/depois-verificar';
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
-  const frames = [0, 30, 90, 150, 240];
+  const frames = [0, 100, 200, 420, 700, 900];
   for (const fr of frames) {
     const out = path.join(outDir, `frame_${String(fr).padStart(3, '0')}.png`);
     try {
-      execSync(`npx remotion still MotorVendas ${out} --frame=${fr}`, { stdio: 'pipe', timeout: 180000 });
+      execSync(`npx remotion still ProjetorHy300 ${out} --frame=${fr}`, { stdio: 'pipe', timeout: 180000 });
     } catch (e) {
       throw new Error(`render frame ${fr} falhou: ${e.message}`);
     }

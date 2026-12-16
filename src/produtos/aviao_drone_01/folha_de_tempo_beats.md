@@ -1,0 +1,11 @@
+| Frame | Origem | Frase da locução | Headline na tela | Palavra-chave (#EF4444) | Objeto Físico | Verbo de Animação | Cor | Gatilho falado |
+|---|---|---|---|---|---|---|---|---|---|
+| 01 | folha_01 (Q1 - Escuro #121A24) | Você compra esse caça pro seu filho, mas quem pilota é você. | PRO FILHO... / QUEM PILOTA É VOCÊ + pílula "FALA A VERDADE" | VOCÊ | Texto cinético sobre palco escuro | Texto bate e pílula âmbar pulsa | #F59E0B / #EF4444 | você |
+| 02 | folha_01 (Q2 - Claro) | Brinquedo comum quase sempre acaba igual: a criança enjoa rápido... | BRINQUEDO COMUM / ENJOA RÁPIDO | RÁPIDO | Cronômetro de vidro polido | Ponteiro corre e freia no vermelho | #EF4444 | rápido |
+| 03 | folha_01 (Q3 - Claro) | ...larga no canto e volta pra tela. | LARGA NO CANTO / VOLTA PRA TELA | TELA | Tela de celular escura + X vermelho 3D | Tela desliza, X carimba firme | #EF4444 | tela |
+| 04 | folha_01 (Q4 - Claro) | Aqui o presente muda de nível. | O PRESENTE / MUDA DE NÍVEL | NÍVEL | Escala vertical em vidro polido | Marcador sobe rápido e trava no topo verde | #10B981 | nível |
+| 05 | folha_02 (Q1 - Claro) | Ele tem visual de caça, mas voa com quatro motores de drone pra facilitar o controle. | VISUAL DE CAÇA / 4 MOTORES DE DRONE | 4 MOTORES | 4 rotores em aço escovado + mira verde | Rotores giram e mira trava | #10B981 | quatro motores |
+| 06 | folha_02 (Q2 - Claro) | Decola num toque... | DECOLA / NUM TOQUE | TOQUE | Botão circular em alumínio + anel verde | Botão afunda no clique e anel acende | #10B981 | toque |
+| 07 | folha_02 (Q3 - Claro) | ...faz giro trezentos e sessenta no botão... | GIRO 360° / NO BOTÃO | 360° | Giroscópio metálico 3D + trilha 360° | Anel gira 360° e trava no eixo | #2563EB | trezentos e sessenta |
+| 08 | folha_02 (Q4 - Claro) | ...e tem o corpo todo em espuma flexível — super leve e que ajuda a absorver impactos. | ESPUMA FLEXÍVEL / ABSORVE IMPACTOS | IMPACTOS | Bloco de espuma técnica + onda de choque | Onda bate, bloco flexiona e absorve | #10B981 | impactos |
+| 09 | frame_09 (Escuro #121A24) | Então, pra dar um presente diferente — e ainda brincar junto — tô deixando ele aqui no carrinho laranja. Entra lá e confere. | PRESENTE DIFERENTE / CARRINHO LARANJA | CARRINHO LARANJA | Botão 3D laranja #FF6B00 + seta | Botão pulsa e seta aponta pro carrinho | #FF6B00 | carrinho laranja |
