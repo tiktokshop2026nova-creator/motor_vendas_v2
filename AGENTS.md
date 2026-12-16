@@ -15,6 +15,7 @@
   - `src/produtos/<produto>/` (`locucao.txt`, `dados.ts` e overlays exclusivos se estritamente necessários)
   - `public/assets/<produto>/`
   - Registro da `<Composition>` em `src/Root.tsx` (sem alterar composições existentes)
+- **Produto novo só em `src/Root.tsx` e sempre pelo chassi** (`ChassiRaioX` + `calculateMetadata={calcularMetadataChassi}`): `src/RootLab.tsx` (lab legado, entry `src/index.lab.ts`) e as pastas de teste (`src/nova-direcao/`, `src/compositions/` etc.) **não servem de referência** para produtos novos.
 - **PROIBIDO editar** sem autorização explícita: `src/layouts/ChassiRaioX.tsx`, `src/presets/movimentos.tsx`, `src/temas/palcos.ts`, `testes/` e `src/produtos/balanca_01/`.
 - Nunca rodar `npm install` sem autorização.
 
