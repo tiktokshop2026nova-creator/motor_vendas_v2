@@ -145,15 +145,14 @@ for (const [num, letra, rotulo] of [
 }
 
 // 4. visual (por último) - renderiza sempre
-// ATENCAO: baseline gerado do estado atual (2026-12-16) INCLUI o recorte defeituoso do Raio-X
-// do HY300 (frames 386-468; o frame 420 esta dentro da faixa). Regenerar com
-// `node testes/atualizar-baseline.js` depois que o recorte for corrigido.
+// Baseline inclui os frames 386 (subida) e 466 (descida) da cortina Raio-X do
+// HY300. Regenerar com `node testes/atualizar-baseline.js` após mudança visual intencional.
 run('4. visual ProjetorHy300 (SHA256)', () => {
   const baselineDir = 'testes/baseline';
   const outDir = 'out/depois-verificar';
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
-  const frames = [0, 100, 200, 420, 700, 900];
+  const frames = [0, 100, 200, 386, 420, 466, 700, 900];
   for (const fr of frames) {
     const out = path.join(outDir, `frame_${String(fr).padStart(3, '0')}.png`);
     // Still pode falhar por timeout/flake de render: tentar 2 vezes antes de reprovar.
