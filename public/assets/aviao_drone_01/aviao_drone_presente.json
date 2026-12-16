@@ -1,0 +1,64 @@
+{
+  "videoId": "aviao-drone-presente-01",
+  "produto": "Avião Drone de Combate 2.4G 4 Motores EPP",
+  "motor": "5_DOPAMINA",
+  "duracaoSegundos": 33,
+  "layoutInicial": "50_50_IMEDIATO",
+  "modoCamera": "TESTE_DE_CAMPO",
+  "badgeBarraCentral": "TESTE PRÁTICO",
+  "blocos": {
+    "bloco1_gancho": {
+      "inicio": 0,
+      "fim": 3,
+      "cenaInferior": "APRESENTADOR",
+      "textoCinetico": "Pro filho... ou pra você?",
+      "sfx": "impact_short"
+    },
+    "bloco2_ponte": {
+      "inicio": 4,
+      "fim": 10,
+      "cenaInferior": "APRESENTADOR_OU_DOR",
+      "tituloCard": "Brinquedo comum",
+      "itensNegativos": [
+        "Enjoa rápido",
+        "Larga no canto",
+        "Volta pra tela"
+      ],
+      "sfx": "alert_pop"
+    },
+    "bloco3_virada": {
+      "inicio": 11,
+      "fim": 17,
+      "cenaInferior": "PRODUTO",
+      "textoRiscado": "Brinquedo padrão",
+      "textoDestaque": "Visual de Caça + 4 Motores",
+      "sfx": "whoosh_clean"
+    },
+    "bloco4_prova": {
+      "inicio": 18,
+      "fim": 26,
+      "cenaInferior": "PRODUTO",
+      "badgesPositivos": [
+        "Decolagem em 1 toque",
+        "Giro 360° no botão",
+        "Corpo em espuma leve",
+        "Absorve impactos leves"
+      ],
+      "calloutProduto": {
+        "ativo": false,
+        "texto": "",
+        "posicaoX": 0,
+        "posicaoY": 0
+      },
+      "sfx": "click_dry"
+    },
+    "bloco5_cta": {
+      "inicio": 27,
+      "fim": 33,
+      "cenaInferior": "APRESENTADOR_OU_PRODUTO",
+      "textoCta": "Carrinho Laranja",
+      "mostrarSeta": true,
+      "sfx": "ding_finish"
+    }
+  }
+}

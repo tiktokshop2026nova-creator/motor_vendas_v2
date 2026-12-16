@@ -43,6 +43,8 @@ import {
   BAYRAM_COMPOSITION_DURACAO,
   BAYRAM_COMPOSITION_FPS,
 } from './compositions/ProjetorHy300Bayram';
+import {PRODUTO_AVIAO_DRONE_01} from './produtos/aviao_drone_01/dados';
+import {AviaoDrone01Composicao} from './produtos/aviao_drone_01/AviaoDrone01Composicao';
 
 const FPS = 30;
 const WIDTH = 1080;
@@ -367,6 +369,16 @@ export const RemotionRoot: React.FC = () => (
       width={WIDTH}
       height={HEIGHT}
       defaultProps={{}}
+    />
+    <Composition
+      id="AviaoDrone01"
+      component={AviaoDrone01Composicao}
+      durationInFrames={PRODUTO_AVIAO_DRONE_01.duracaoTotalFrames}
+      fps={PRODUTO_AVIAO_DRONE_01.fps ?? FPS}
+      width={WIDTH}
+      height={HEIGHT}
+      defaultProps={{config: PRODUTO_AVIAO_DRONE_01, palcoTema: 'claroColorido'}}
+      calculateMetadata={calcularMetadataChassi}
     />
   </>
 );
