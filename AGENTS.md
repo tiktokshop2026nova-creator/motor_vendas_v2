@@ -6,8 +6,8 @@
   2. `src/layouts/ChassiRaioX.tsx` e `src/temas/palcos.ts`
   3. `package.json`, `scripts/processar_pranchas.py` e `scripts/gerar_locucao.js`
 - **IGNORAR instruções conflitantes de docs legados** (`CLAUDE.md`, `CONTEXTO_MESTRE.md.md` e seções antigas do `fábrica-de-vídeos---arquivo-cérebro.md`) sobre: layout `42/5/53` (`800/900`), régua `ANÁLISE REAL`, `ChassiV6.tsx`, proibição de botão laranja no CTA, `locucao.wav` e `--scale=0.25`. O padrão ativo é **50/50 (`1080×1920`, `splitY = 960`, `30 fps`)**, barra **`RAIO-X | XX%`**, tema **`claroColorido`** e áudio **`locucao.mp3`**.
-- **ANTES de abrir ou editar `src/layouts/ChassiRaioX.tsx` (5.901 linhas), leia `MAPA_CODIGO.md`** — índice escaneável com os números de linha exatos dos blocos (constantes de escala, renderizadores, barra/scanner Raio-X, metade inferior/takes e pílulas).
-- `MAPA_CODIGO.md` também mapeia os arquivos principais e aponta `verify.js` (`testes/`) e `novo-produto.mjs` (inexistente); não altere o chassi sem antes consultar esse mapa.
+- **ANTES de abrir ou editar `src/layouts/ChassiRaioX.tsx` (arquivo grande; os números de linha do mapa podem estar defasados), leia `MAPA_CODIGO.md`** — índice escaneável dos blocos (constantes de escala, renderizadores, barra/scanner Raio-X, metade inferior/takes e pílulas).
+- `MAPA_CODIGO.md` também mapeia os arquivos principais e aponta `verify.js` (`testes/`) e `scripts/novo-produto.mjs` — **existente desde a blindagem**: `npm run novo-produto <nome>` cria o scaffold (template TODO) e registra em `src/Root.tsx`; não altere o chassi sem antes consultar esse mapa.
 
 ## 2. Ambiente e Escopo de Edição (TRAVADO)
 - **Pasta temporária:** sempre definir `TEMP`, `TMP` e `npm_config_cache` para `F:\TikTok_Lab_Produtos\tmp_render`. Nunca gravar arquivos temporários em `C:\`.
@@ -48,7 +48,7 @@
 - Jamais deixar lacunas (frames descobertos) entre o fim de um take e o início do próximo, nem do frame `0` até `duracaoTotalFrames`.
 
 ## 6. Regras de Cenas, Props do Chassi e Safe Zone
-- **Safe Zone TikTok (metade superior `0..960`):** manter títulos, objetos e pílulas em `x: 48..920` e `y: 230..900` (nunca `x > 920` por causa dos ícones da direita).
+- **Safe Zone TikTok (metade superior `0..960`):** manter títulos, objetos e pílulas em `x: 48..920` e `y: 270..900` (nunca `x > 920` por causa dos ícones da direita) — valores de `CHASSI_DIMENSOES.safeZoneTopo` no código, iguais ao `CATALOGO_CHASSI.md`.
 - **`medidor_progresso`:** fornecer **sempre exatamente 3** `marcadores` (`[0]`, `[1]`, `[2]`), pois o chassi trata o índice `2` como alerta final.
 - **`dois_tempos_foco`:** sempre informar `seloEsquerdo`, `seloDireito`, `rotuloDado`, `mostrarBarraBateria`, `valorInicial`, `valorExato` e `unidade` para não herdar os fallbacks da `balanca_01` (`'5% CRÍTICO'`, `'0.1g PRECISÃO'`, `'DADO EXATO'`, `150g`).
 - **`confronto_duplo`:** informar `simboloImpacto.simbolo` explicitamente (`'≠'`, `'VS'`, `'×'`, `'→'`).
@@ -66,7 +66,7 @@
    npx tsc --noEmit
    npm run verificar
    ```
-   Ambos devem passar com **0 erros** (e `8 PASS, 0 FAIL` no `verificar`, preservando o baseline SHA-256).
+   Ambos devem passar com **0 erros** (`0 FAIL` em todos os checks do `verificar` — 14 PASS no estado pós-blindagem, incluindo os checks de produção a–f e o visual SHA-256 do `ProjetorHy300`).
 2. **Render de vídeo (prévia ou final) exclusivo em `F:\TikTok_Lab_Produtos\motor_vendas_v2\out\`:**
    - Todo vídeo renderizado (prévia ou final) deve ser salvo **exclusivamente** em `F:\TikTok_Lab_Produtos\motor_vendas_v2\out\` (ex.: `--output=out/<produto>_previa.mp4` e `--output=out/<produto>_final.mp4`). NUNCA rodar `render:final` sem aprovação explícita.
 3. **Auto-auditoria visual de stills:** extrair stills PNG em `F:\TikTok_Lab_Produtos\tmp_render\` com `npx remotion still <CompositionId> F:\TikTok_Lab_Produtos\tmp_render\f_<N>.png --frame=<N>` cobrindo:
