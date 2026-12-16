@@ -83,3 +83,9 @@
 9.3. **INVENTÁRIO POR PRANCHA:** Antes de montar 50/50, gerar `out/takes_mapa_visual.jpg` (e `out/takes_inventario.txt`) com TODOS os arquivos de `takes/` e mapear cada take gravado à cena da fala correspondente (proibido ignorar takes gravados).
 9.4. **TROCA SINCRONIZADA E GANCHO ÚNICO:** Cortes da metade inferior acompanham as viradas do topo; o take do gancho (Cena 01) nunca se repete — a Cena 02 corta imediatamente para a melhor prova visual do produto.
 9.5. **CONTINUIDADE SEM LOOP:** Se um mesmo take cobrir duas cenas seguidas ou reaparecer, avançar `startFrom` (ou usar `continuo: true`) para não reiniciar do zero.
+
+## 10. Versões e testes
+- Todo vídeo aprovado para postagem é registrado com `npm run registrar` antes de publicar.
+- Toda melhoria de retenção parte da tag do vídeo postado usando `npm run nova-versao`, numa branch `exp/<produto>/<versao>`.
+- O agente só propõe mudança de retenção com base em uma linha do registro com métricas preenchidas (mínimo ~200 views) e propõe UMA mudança por vez.
+- O agente nunca promove uma branch `exp/*` para a `master` nem altera a base `fabrica-*` sem ordem explícita do dono.
