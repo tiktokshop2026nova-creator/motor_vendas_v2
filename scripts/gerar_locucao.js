@@ -1,7 +1,8 @@
 // Locucao automatica via Fish Audio (s3-pro pago padrao), com multi-takes para escolha.
 // Uso:
-//   node scripts/gerar_locucao.js <produto>              -> 1 take MP3 puro da API s3-pro speed 1.0 (natural, sem reencode): public/assets/<produto>/locucao.mp3
-//   node scripts/gerar_locucao.js <produto> --speed=1.3  -> idem com speed 1.3 (override da esteira)
+//   node scripts/gerar_locucao.js <produto>              -> 1 take MP3 puro da API s3-pro speed 1.3 (padrao): public/assets/<produto>/locucao.mp3
+//   node scripts/gerar_locucao.js <produto> --speed=1.1  -> idem com speed 1.1 (override da esteira)
+//   node scripts/gerar_locucao.js <produto> --forcar     -> sobrescreve locucao.mp3 existente (backup em locucao_anterior_<data>.mp3)
 //   node scripts/gerar_locucao.js <produto> --takes=3    -> public/assets/<produto>/takes/locucao_v1..v3.mp3
 //   node scripts/gerar_locucao.js <produto> --escolher=3 -> copia takes/locucao_v3.mp3 (ou .wav legado) para locucao.mp3
 //   node scripts/gerar_locucao.js <produto> --teste-perfis -> 4 velocidades em takes/vel_130..vel_180.wav (legado WAV)
@@ -20,7 +21,7 @@ const RAIZ = path.resolve(__dirname, '..');
 const FISH_TTS_URL = 'https://api.fish.audio/v1/tts';
 const MAX_TAKES = 20;
 const MODELO_PADRAO = 's3-pro'; // pago, padrao DEFINITIVO travado (header HTTP "model")
-const SPEED_PADRAO = 1.0; // velocidade natural (sem aceleracao, igual ao site do Fish Audio); override via --speed=N
+const SPEED_PADRAO = 1.3; // padrao da esteira; override via --speed=N
 // Configuracao limpa validada/travada (MP3 puro direto da API, sem pos-processamento/reencode):
 // Sem temperature/top_p no payload: API usa os padroes nativos do s3-pro (iguais ao site).
 // latency 'normal' explicita, como na geracao do site.
@@ -64,7 +65,8 @@ function lerEnv() {
 function mostrarUso() {
   console.log('Uso: node scripts/gerar_locucao.js <produto> [--takes=N] [--speed=1.3] [--escolher=N] [--texto "..."]');
   console.log('  <produto>        ex.: balanca_01, oculos_01 (le src/produtos/<produto>/locucao.txt)');
-  console.log('  --speed=N        velocidade da esteira (padrao 1.0 - natural; ex.: --speed=1.3)');
+  console.log('  --speed=N        velocidade da esteira (padrao 1.3; ex.: --speed=1.1)');
+  console.log('  --forcar         sobrescreve locucao.mp3 existente (copia o anterior para locucao_anterior_<data>.mp3 antes)');
   console.log('  --takes=N        gera N versoes MP3 limpas (padrao 1). N=1 -> locucao.mp3; N>1 -> takes/locucao_v1..vN.mp3');
   console.log('  --escolher=N     copia takes/locucao_vN.mp3 (ou .wav legado) para public/assets/<produto>/locucao.mp3 (nao chama a API)');
   console.log('  --teste-perfis   gera 4 velocidades (vel_130, vel_145, vel_160, vel_180) em takes/vel_XXX.wav (legado)');
@@ -351,6 +353,19 @@ async function gerar(produto, args) {
   // Esteira padrao: config limpa travada (MP3), speed 1.3 (override via --speed=1.4).
   const takes = args.takes;
   const speed = typeof args.speed === 'number' && Number.isFinite(args.speed) ? args.speed : SPEED_PADRAO;
+  // Guarda: nunca sobrescrever locucao.mp3 existente sem --forcar (checagem antes de qualquer chamada a API).
+  if (takes === 1) {
+    const destinoPadrao = path.join(pastaProduto, 'locucao.mp3');
+    if (fs.existsSync(destinoPadrao)) {
+      if (!args.forcar) {
+        throw new Error(`locucao.mp3 ja existe em ${destinoPadrao}; rode com --forcar para sobrescrever (o anterior sera copiado para locucao_anterior_<data>.mp3)`);
+      }
+      const carimbo = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      const backup = path.join(pastaProduto, `locucao_anterior_${carimbo}.mp3`);
+      fs.copyFileSync(destinoPadrao, backup);
+      console.log(`Backup da locucao anterior: ${backup}`);
+    }
+  }
   const resultados = [];
   for (let i = 0; i < takes; i++) {
     const bufBruto = await gerarUmTakeFishAudio(texto, cfg, i, { speed }, true);
@@ -372,7 +387,7 @@ async function gerar(produto, args) {
 }
 
 function parseArgs(argv) {
-  const args = { produto: null, takes: 1, speed: SPEED_PADRAO, escolher: null, texto: null, ajuda: false, testePerfis: false, testeLimpo: false, compararPago: false };
+  const args = { produto: null, takes: 1, speed: SPEED_PADRAO, escolher: null, texto: null, ajuda: false, testePerfis: false, testeLimpo: false, compararPago: false, forcar: false };
   const inteiroPositivo = (v, flag) => {
     const n = Number.parseInt(v, 10);
     if (!Number.isInteger(n) || n < 1) throw new Error(`${flag} exige inteiro positivo (recebido: ${v})`);
@@ -397,6 +412,7 @@ function parseArgs(argv) {
     else if (flag === '--escolher') args.escolher = inteiroPositivo(valor(), flag);
     else if (flag === '--texto') args.texto = valor();
     else if (flag === '--speed') args.speed = velocidadePositiva(valor(), flag);
+    else if (a === '--forcar' || a === '--force') args.forcar = true;
     else if (a === '--teste-perfis') args.testePerfis = true;
     else if (a === '--teste-limpo' || a === '--s3-limpo') args.testeLimpo = true;
     else if (a === '--comparar-pago') args.compararPago = true;
