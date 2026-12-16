@@ -5,6 +5,7 @@ const crypto = require('crypto');
 
 let failed = 0;
 let skipped = 0;
+let warned = 0;
 
 function run(name, fn) {
   try {
@@ -12,6 +13,9 @@ function run(name, fn) {
     if (result && result.startsWith('SKIP')) {
       console.log(`SKIP ${name}: ${result.slice(5)}`);
       skipped++;
+    } else if (result && result.startsWith('WARN')) {
+      console.log(`WARN ${name}: ${result.slice(5)}`);
+      warned++;
     } else {
       console.log(`PASS ${name}` + (result ? `: ${result}` : ''));
     }
@@ -144,6 +148,47 @@ for (const [num, letra, rotulo] of [
   });
 }
 
+// 15. sincronia palavra -> frame (testes/sync.test.ts contra o piloto real)
+run('15. validar:sync', () => {
+  execSync('npx tsx testes/sync.test.ts', { stdio: 'pipe' });
+  return 'OK';
+});
+
+// 16. safe zone estatica: literais x > 920 ou y < 270 em src/produtos/.
+// Produto novo (sem baseline visual aprovado) FALHA; legado aprovado so avisa.
+run('16. safe-zone estatica (src/produtos)', () => {
+  const LEGADOS_APROVADOS = ['balanca_01', 'projetor_hy300'];
+  const X_MAX = 920;
+  const Y_MIN = 270;
+  const arquivos = [];
+  function walk(dir) {
+    for (const f of fs.readdirSync(dir)) {
+      const p = path.join(dir, f);
+      const stat = fs.statSync(p);
+      if (stat.isDirectory()) walk(p);
+      else if (f.endsWith('.ts') || f.endsWith('.tsx')) arquivos.push(p);
+    }
+  }
+  walk('src/produtos');
+  const violacoes = [];
+  for (const f of arquivos) {
+    const linhas = fs.readFileSync(f, 'utf8').split(/\r?\n/);
+    linhas.forEach((linha, i) => {
+      for (const m of linha.matchAll(/\b([xy])\s*:\s*(-?\d+(?:\.\d+)?)\b/g)) {
+        const valor = Number.parseFloat(m[2]);
+        const fora = m[1] === 'x' ? valor > X_MAX : valor < Y_MIN;
+        if (fora) violacoes.push({ arquivo: f.replace(/\\/g, '/'), linha: i + 1, texto: `${m[1]}: ${m[2]}` });
+      }
+    });
+  }
+  if (violacoes.length === 0) return 'nenhum literal suspeito';
+  const detalhe = violacoes.map((v) => `${v.arquivo}:${v.linha} (${v.texto})`).join('; ');
+  const legado = violacoes.filter((v) => LEGADOS_APROVADOS.some((p) => v.arquivo.includes(`src/produtos/${p}/`)));
+  const novos = violacoes.filter((v) => !legado.includes(v));
+  if (novos.length > 0) throw new Error(`fora da safe zone em produto novo: ${novos.map((v) => `${v.arquivo}:${v.linha} (${v.texto})`).join('; ')}`);
+  return `WARN legado aprovado no baseline: ${detalhe}`;
+});
+
 // 4. visual (por último) - renderiza sempre
 // Baseline inclui os frames 386 (subida) e 466 (descida) da cortina Raio-X do
 // HY300. Regenerar com `node testes/atualizar-baseline.js` após mudança visual intencional.
@@ -184,5 +229,5 @@ run('4. visual ProjetorHy300 (SHA256)', () => {
   return 'idêntico';
 });
 
-console.log(`\n${failed} falharam, ${skipped} puladas.`);
+console.log(`\n${failed} falharam, ${skipped} puladas, ${warned} avisos.`);
 process.exit(failed > 0 ? 1 : 0);

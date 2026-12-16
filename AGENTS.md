@@ -6,8 +6,8 @@
   2. `src/layouts/ChassiRaioX.tsx` e `src/temas/palcos.ts`
   3. `package.json`, `scripts/processar_pranchas.py` e `scripts/gerar_locucao.js`
 - **IGNORAR instruções conflitantes de docs legados** (`CLAUDE.md`, `CONTEXTO_MESTRE.md.md` e seções antigas do `fábrica-de-vídeos---arquivo-cérebro.md`) sobre: layout `42/5/53` (`800/900`), régua `ANÁLISE REAL`, `ChassiV6.tsx`, proibição de botão laranja no CTA, `locucao.wav` e `--scale=0.25`. O padrão ativo é **50/50 (`1080×1920`, `splitY = 960`, `30 fps`)**, barra **`RAIO-X | XX%`**, tema **`claroColorido`** e áudio **`locucao.mp3`**.
-- **ANTES de abrir ou editar `src/layouts/ChassiRaioX.tsx` (arquivo grande; os números de linha do mapa podem estar defasados), leia `MAPA_CODIGO.md`** — índice escaneável dos blocos (constantes de escala, renderizadores, barra/scanner Raio-X, metade inferior/takes e pílulas).
-- `MAPA_CODIGO.md` também mapeia os arquivos principais e aponta `verify.js` (`testes/`) e `scripts/novo-produto.mjs` — **existente desde a blindagem**: `npm run novo-produto <nome>` cria o scaffold (template TODO) e registra em `src/Root.tsx`; não altere o chassi sem antes consultar esse mapa.
+- **ANTES de abrir ou editar `src/layouts/ChassiRaioX.tsx` (arquivo grande; os números de linha do mapa podem estar defasados), leia `docs/legado/MAPA_CODIGO.md`** — índice escaneável dos blocos (constantes de escala, renderizadores, barra/scanner Raio-X, metade inferior/takes e pílulas).
+- `docs/legado/MAPA_CODIGO.md` também mapeia os arquivos principais e aponta `verify.js` (`testes/`) e `scripts/novo-produto.mjs` — **existente desde a blindagem**: `npm run novo-produto <nome>` cria o scaffold (template TODO) e registra em `src/Root.tsx`; não altere o chassi sem antes consultar esse mapa.
 
 ## 2. Ambiente e Escopo de Edição (TRAVADO)
 - **Pasta temporária:** sempre definir `TEMP`, `TMP` e `npm_config_cache` para `F:\TikTok_Lab_Produtos\tmp_render`. Nunca gravar arquivos temporários em `C:\`.
