@@ -919,9 +919,13 @@ export const CenaHy300Overlay: React.FC<{
         RAIO_X_HY300.duracaoDescida,
       )
     : null;
+  // A caixa deste overlay tem 932px de altura; `topPx` é coordenada de tela
+  // cheia (0..960). Manter só o que está acima da borda da cortina: na subida
+  // cobre de baixo para cima e, na descida, descobre de cima para baixo.
+  const ALTURA_CAIXA_TOPO_PX = 932;
   const cortinaClip =
     raioXAtivo && estadoRaioX?.ativa
-      ? `inset(0px 0px ${Math.max(0, 1920 - estadoRaioX.topPx)}px 0px)`
+      ? `inset(0px 0px ${Math.max(0, ALTURA_CAIXA_TOPO_PX - estadoRaioX.topPx).toFixed(1)}px 0px)`
       : undefined;
 
   const cenaGancho = config.cenas[0];

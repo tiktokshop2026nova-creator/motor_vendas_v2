@@ -1,3 +1,5 @@
+> **Prevalência do áudio real:** o respiro inicial de 167 ms e a duração real do áudio prevalecem sobre "blocos de 2-3s" citados neste documento — cortes de cena e frames devem seguir os timestamps reais da locução.
+
 # DIRETRIZES DE RETENÇÃO PARA VÍDEOS CURTOS
 
 Ao criar ou revisar roteiros, locuções e briefings de cena, aplique obrigatoriamente estes 4 pilares:

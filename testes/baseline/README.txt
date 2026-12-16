@@ -1,10 +1,7 @@
-Baseline visual do check 4 de testes/verify.js — ProjetorHy300, frames 0/100/200/420/700/900.
+Baseline visual do check 4 de testes/verify.js — ProjetorHy300, frames 0/100/200/386/420/466/700/900.
 
-Gerado em 2026-12-16 do estado atual pelo passo 3 da blindagem
-(node testes/atualizar-baseline.js).
+Regenerado em 2026-12-16 com `node testes/atualizar-baseline.js` após a correção
+do recorte do Raio-X (branch corrige-raiox-docs).
 
-ATENCAO: este baseline INCLUI o recorte defeituoso do Raio-X do HY300
-(frames 386-468; o frame 420 cai dentro da faixa). Assim que o recorte for
-corrigido (prompt separado), regenerar com `npm run baseline:atualizar`
-e commitar os novos PNGs — ate la, o check 4 trava o comportamento atual,
-inclusive o defeito conhecido.
+Os frames 386 (subida) e 466 (descida) travam a transição contínua da cortina
+Raio-X: o topo é coberto de baixo para cima na subida e descoberto na descida.
