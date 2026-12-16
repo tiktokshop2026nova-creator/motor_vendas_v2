@@ -86,6 +86,7 @@
 
 ## 10. Versões e testes
 - Todo vídeo aprovado para postagem é registrado com `npm run registrar` antes de publicar.
+- Ao rodar `npm run registrar` numa branch `exp/*` (ou outra que não seja a `master`), a tag fotografa o `HEAD` atual, o registro é commitado na `master` e a branch atual é restaurada.
 - Toda melhoria de retenção parte da tag do vídeo postado usando `npm run nova-versao`, numa branch `exp/<produto>/<versao>`.
 - O agente só propõe mudança de retenção com base em uma linha do registro com métricas preenchidas (mínimo ~200 views) e propõe UMA mudança por vez.
 - O agente nunca promove uma branch `exp/*` para a `master` nem altera a base `fabrica-*` sem ordem explícita do dono.

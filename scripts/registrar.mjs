@@ -11,6 +11,7 @@ import {
   git,
   nearestFabricaTag,
   parseCsv,
+  refExists,
   repoRoot,
   tagExists,
   toPosix,
@@ -123,6 +124,20 @@ const root = repoRoot();
 
 ensureClean();
 
+// Branch atual fotografa o vídeo; o registro é gravado na branch de registro
+// (master por padrão; REGISTRO_BRANCH permite simular outra branch principal).
+const originalBranch = git(['branch', '--show-current']);
+const commitHead = git(['rev-parse', 'HEAD']);
+const originalRef = originalBranch || commitHead;
+const registryBranch = (process.env.REGISTRO_BRANCH || 'master').trim() || 'master';
+if (!/^[A-Za-z0-9._/-]+$/.test(registryBranch) || registryBranch.startsWith('-')) {
+  fail(`branch de registro inválida: ${registryBranch}`);
+}
+if (!refExists(`refs/heads/${registryBranch}`)) {
+  fail(`branch de registro ${registryBranch} não existe localmente`);
+}
+const baseFabrica = nearestFabricaTag();
+
 const produtoDirRel = `src/produtos/${produto}`;
 if (!fs.existsSync(path.join(root, produtoDirRel)) || !fs.statSync(path.join(root, produtoDirRel)).isDirectory()) {
   fail(`produto não existe em ${produtoDirRel}`);
@@ -162,35 +177,53 @@ for (const repoRel of [...files.keys()].sort()) {
   hashes[repoRel] = await hashFile(files.get(repoRel));
 }
 
-// Próximo id sequencial a partir do CSV existente.
 const registroDirRel = 'registro';
 const csvRel = `${registroDirRel}/registro_videos.csv`;
 const csvAbs = path.join(root, csvRel);
-let maxId = 0;
-if (fs.existsSync(csvAbs)) {
-  const existing = fs.readFileSync(csvAbs, 'utf8');
-  if (existing.trim()) {
-    for (const row of parseCsv(existing)) {
-      if (/^\d+$/.test(row[0] ?? '')) maxId = Math.max(maxId, Number.parseInt(row[0], 10));
-    }
-  }
-}
-const id = String(maxId + 1).padStart(3, '0');
-
-const commitHead = git(['rev-parse', 'HEAD']);
-const baseFabrica = nearestFabricaTag();
 const now = new Date();
 const dataHora = now.toISOString();
 const dataPost = dataHora.slice(0, 10);
 
-// Tag antes do commit do registro: fotografa o código exato do vídeo.
+let id = null;
+let registryCommit = null;
+let tagCreated = false;
+let commitDone = false;
+const switchBack = () => {
+  const currentBranch = git(['branch', '--show-current']);
+  const currentRef = currentBranch || git(['rev-parse', 'HEAD']);
+  if (currentRef !== originalRef) git(['switch', originalRef]);
+};
+
+// Tag antes do commit do registro: fotografa o código exato do vídeo na branch atual.
 try {
   git(['tag', tag, commitHead]);
+  tagCreated = true;
 } catch (error) {
   fail(`não foi possível criar a tag ${tag}: ${String(error.message || error).trim()}`);
 }
 
 try {
+  if (originalRef !== registryBranch) {
+    git(['switch', registryBranch]);
+  }
+
+  if (fs.existsSync(path.join(root, jsonRel))) {
+    throw new Error(`registro já existe na branch ${registryBranch}: ${jsonRel}`);
+  }
+  let maxId = 0;
+  if (fs.existsSync(csvAbs)) {
+    const existing = fs.readFileSync(csvAbs, 'utf8');
+    if (existing.trim()) {
+      for (const row of parseCsv(existing)) {
+        if (row[1] === produto && row[2] === versao) {
+          throw new Error(`produto/versao já registrado na branch ${registryBranch}: ${produto} ${versao}`);
+        }
+        if (/^\d+$/.test(row[0] ?? '')) maxId = Math.max(maxId, Number.parseInt(row[0], 10));
+      }
+    }
+  }
+  id = String(maxId + 1).padStart(3, '0');
+
   const registro = {
     id,
     produto,
@@ -237,19 +270,37 @@ try {
   git(['add', '--', registroDirRel]);
   const staged = git(['diff', '--cached', '--name-only']).split('\n').filter(Boolean);
   if (staged.some((file) => !file.startsWith(`${registroDirRel}/`))) {
-    fail('há arquivos fora de registro/ preparados para commit; abortando.');
+    throw new Error('há arquivos fora de registro/ preparados para commit; abortando.');
   }
   git(['commit', '-m', `registro: ${produto} ${versao} (${id})`]);
+  commitDone = true;
+  registryCommit = git(['rev-parse', 'HEAD']);
 } catch (error) {
+  if (tagCreated && !commitDone) {
+    try {
+      git(['tag', '-d', tag]);
+    } catch {
+      // Mantém apenas a mensagem original do erro.
+    }
+  }
   try {
-    git(['tag', '-d', tag]);
+    switchBack();
   } catch {
-    // Mantém apenas a mensagem original do erro.
+    // Se nem voltar for possível, a mensagem abaixo preserva o erro original.
   }
   fail(`falha ao gravar/commitar o registro: ${String(error.message || error).trim()}`);
+}
+
+try {
+  switchBack();
+} catch (error) {
+  fail(
+    `registro commitado na branch ${registryBranch} (${registryCommit}), mas falha ao voltar para ${originalRef}: ${String(error.message || error).trim()}`,
+  );
 }
 
 console.log(`id: ${id}`);
 console.log(`tag: ${tag}`);
 console.log(`json: ${jsonRel}`);
-console.log(`commit do registro: ${git(['rev-parse', 'HEAD'])}`);
+console.log(`commit do registro: ${registryCommit}`);
+console.log(`branch atual: ${git(['branch', '--show-current']) || originalRef}`);
