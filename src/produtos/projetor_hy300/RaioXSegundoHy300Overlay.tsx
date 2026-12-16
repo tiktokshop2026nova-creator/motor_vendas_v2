@@ -59,8 +59,11 @@ export const RaioXHy300Overlay: React.FC<{momento: MomentoRaioXHy300}> = ({momen
   const duracaoSubida = RAIO_X_HY300.duracaoSubida;
   const duracaoDescidaBarra = momento.duracaoDescidaBarra;
   const scanInicio = Math.max(duracaoSubida, duracaoDescidaBarra - 2);
-  const scanFim = scanInicio + 24;
+  // scanline-annotate-focus acelerado: varredura de 20f no #1 (85f) e 16f no #2 (58f).
+  const scanDuracao = primeiro ? 20 : 16;
+  const scanFim = scanInicio + scanDuracao;
   const scanFadeFim = scanFim + 3;
+  const duracaoMomento = fim - inicio;
 
   const gradeOp =
     local >= 0 && local <= scanFadeFim
@@ -82,6 +85,31 @@ export const RaioXHy300Overlay: React.FC<{momento: MomentoRaioXHy300}> = ({momen
     [momento.barraYFinal, altura],
     {...CLAMP, easing: Easing.out(Easing.cubic)},
   );
+
+  // Cápsulas do scanline-annotate-focus: disparam quando o feixe cruza a sua altura.
+  const capsulasBase = primeiro
+    ? [
+        {texto: 'ATÉ 130"', deslocamento: 2},
+        {texto: '4K REAL', deslocamento: 5},
+        {texto: 'CINEMA PORTÁTIL', deslocamento: 9},
+      ]
+    : [
+        {texto: 'ATÉ 130"', deslocamento: 2},
+        {texto: '4K REAL', deslocamento: 5},
+        {texto: 'SEM PAREDE FIXA', deslocamento: 8},
+      ];
+  const capsulasRaioX = capsulasBase.map((cap) => {
+    const acionaLocal = scanInicio + cap.deslocamento;
+    const yFeixe = interpolate(acionaLocal, [scanInicio, scanFim], [momento.barraYFinal, altura], {
+      ...CLAMP,
+      easing: Easing.out(Easing.cubic),
+    });
+    return {
+      ...cap,
+      acionaLocal,
+      top: Math.min(Math.max(yFeixe - 64, 250), 1640),
+    };
+  });
 
   const fonte = primeiro
     ? MAPEAMENTO_TAKES_HY300.t4Bangladesh4k
@@ -225,6 +253,65 @@ export const RaioXHy300Overlay: React.FC<{momento: MomentoRaioXHy300}> = ({momen
             />
           </div>
         ) : null}
+
+        {/* scanline-annotate-focus: cápsulas disparam conforme o feixe passa e ficam
+            anotando a prova até pouco antes da descida da cortina. */}
+        {capsulasRaioX.map((cap) => {
+          if (local < cap.acionaLocal) return null;
+          const desdeAcionamento = local - cap.acionaLocal;
+          const capOp =
+            interpolate(desdeAcionamento, [0, 2], [0, 1], CLAMP) *
+            interpolate(local, [duracaoMomento - 16, duracaoMomento - 10], [1, 0], CLAMP);
+          if (capOp <= 0.01) return null;
+          const capScale = interpolate(desdeAcionamento, [0, 4, 7], [0.82, 1.06, 1], CLAMP);
+          const capY = interpolate(desdeAcionamento, [0, 6], [14, 0], CLAMP);
+          return (
+            <div
+              key={`capsula-${cap.texto}`}
+              style={{
+                position: 'absolute',
+                left: 48,
+                top: cap.top,
+                opacity: capOp,
+                transform: `translateY(${capY.toFixed(2)}px) scale(${capScale.toFixed(3)})`,
+                transformOrigin: '0% 50%',
+                height: 46,
+                padding: '0 20px',
+                borderRadius: 999,
+                backgroundColor: 'rgba(7, 13, 31, 0.90)',
+                border: '1.5px solid rgba(56, 189, 248, 0.55)',
+                boxShadow: '0 8px 20px rgba(0, 0, 0, 0.45), 0 0 14px rgba(6, 182, 212, 0.22)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 11,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <span
+                style={{
+                  width: 10,
+                  height: 10,
+                  borderRadius: '50%',
+                  backgroundColor: '#22D3EE',
+                  boxShadow: '0 0 10px #22D3EE',
+                  flexShrink: 0,
+                }}
+              />
+              <span
+                style={{
+                  fontFamily: FONT_INTER,
+                  fontSize: 22,
+                  fontWeight: 800,
+                  letterSpacing: 1.8,
+                  color: '#F8FAFC',
+                  textTransform: 'uppercase',
+                }}
+              >
+                {cap.texto}
+              </span>
+            </div>
+          );
+        })}
       </div>
 
       {/* Réplica da barra `RAIO-X | XX%` subindo para y=185 e retornando ao 50/50. */}

@@ -17,6 +17,20 @@ const CLAMP = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 const FONT_ANTON = "'Anton', 'Arial Narrow', Impact, sans-serif";
 const FONT_INTER = "'Inter', 'Segoe UI', Arial, sans-serif";
 
+/** Batidas do hit-counter da Cena 09 (stagger de 7f; respiro até o Raio-X em 785f). */
+const HIT_INICIO_CENA09 = [0, 7, 14] as const;
+
+const pulsoHit = (local: number, inicio: number): number =>
+  local >= inicio && local < inicio + 8
+    ? Math.sin(((local - inicio) / 8) * Math.PI)
+    : 0;
+
+/** Sequência determinística de deslocamento do micro-glitch (Cena 04). */
+const deslocGlitch = (frame: number): number => {
+  const seq = [10, -8, 6, -4, 0] as const;
+  return seq[Math.abs(Math.floor(frame)) % seq.length];
+};
+
 const CAIXA_CORES = {
   vermelho: {
     gradiente: 'linear-gradient(180deg, #FF5252 0%, #EF4444 50%, #DC2626 100%)',
@@ -218,7 +232,7 @@ const CenaVisualHy300: React.FC<{
     fps,
     config: {damping: 14, stiffness: 260, mass: 0.62},
   });
-  const opObj =
+  let opObj =
     cena.inicio === 0 && frame < 4
       ? 1
       : interpolate(frame, [cena.objeto.frameAbertura, cena.objeto.frameAbertura + 4], [0, 1], CLAMP);
@@ -227,6 +241,9 @@ const CenaVisualHy300: React.FC<{
   let objTranslateX = 0;
   let objTranslateY = calcularFlutuacao(frame, cena.inicio, 0.11, 5);
   let objScale = interpolate(spObj, [0, 1], [0.84, 1], CLAMP);
+  let objRotateX = 0;
+  let objRotateY = 0;
+  let objSkewX = 0;
 
   const marco = meta.marcoSecundarioFrame;
   const pulsoMarco =
@@ -240,20 +257,31 @@ const CenaVisualHy300: React.FC<{
 
   switch (meta.modo) {
     case 'gancho_caixa': {
-      objTranslateY = interpolate(spObj, [0, 1], [42, 0], CLAMP) + calcularFlutuacao(frame, cena.inicio, 0.14, 5);
-      objScale = interpolate(spObj, [0, 1], [0.84, 1.02], CLAMP);
+      // magician-card-flourish: flash/estrela (JSX) + card assentando até ~12f.
+      objTranslateY =
+        interpolate(local, [0, 7, 12], [34, 0, -2], {...CLAMP, easing: Easing.out(Easing.cubic)}) +
+        calcularFlutuacao(frame, cena.inicio, 0.14, 5);
+      objScale = interpolate(local, [0, 7, 12], [0.7, 1.06, 1.0], CLAMP);
       break;
     }
     case 'alerta_tv_x': {
-      objTranslateX = interpolate(spObj, [0, 1], [76, 0], CLAMP);
+      // white-flash-logo-simplify-cut: o flash branco (JSX) mascara a troca de palco.
+      objTranslateX = interpolate(local, [0, 10], [46, 0], {...CLAMP, easing: Easing.out(Easing.cubic)});
       objScale =
-        interpolate(spObj, [0, 1], [0.94, 1], CLAMP) *
+        interpolate(local, [0, 6, 10], [0.92, 1.03, 1], CLAMP) *
         (pulsoMarco > 0 ? 1 + Math.sin(Math.min(1, pulsoMarco) * Math.PI) * 0.05 : 1);
       objTranslateY = calcularFlutuacao(frame, cena.inicio, 0.12, 3);
       break;
     }
     case 'bloqueio_parede': {
-      objTranslateX = interpolate(spObj, [0, 1], [-84, 0], CLAMP);
+      // slam-entrance-moves · kanada-perspective-snap: snap em perspectiva até ~9f.
+      objTranslateX = interpolate(local, [0, 6, 9], [-150, 14, 0], {
+        ...CLAMP,
+        easing: Easing.out(Easing.cubic),
+      });
+      objScale = interpolate(local, [0, 6, 9], [1.24, 1.05, 1], CLAMP);
+      objRotateY = interpolate(local, [0, 9], [-13, 0], {...CLAMP, easing: Easing.out(Easing.cubic)});
+      objRotateX = interpolate(local, [0, 9], [5, 0], {...CLAMP, easing: Easing.out(Easing.cubic)});
       objTranslateY = calcularFlutuacao(frame, cena.inicio, 0.09, 2.5);
       break;
     }
@@ -262,11 +290,21 @@ const CenaVisualHy300: React.FC<{
       objScale =
         interpolate(spObj, [0, 1], [0.92, 1], CLAMP) *
         (pulsoMarco > 0 ? 1 + Math.sin((frame - (marco ?? cena.inicio)) * 0.28) * 0.02 : 1);
+      // tear-streak-transitions (glitch-displace): micro-deslocamento na entrada e no marco 273f.
+      const emGlitch =
+        (local >= 1 && local <= 6) ||
+        (marco !== undefined && frame >= marco && frame < marco + 5);
+      if (emGlitch) {
+        objTranslateX = deslocGlitch(frame);
+        objSkewX = Math.floor(frame) % 2 === 0 ? 2.2 : -1.6;
+      }
       break;
     }
     case 'choque_telas': {
+      // card-flip-reveal: o card do objeto vira em perspectiva e revela a face final até ~12f.
       const punch = marco !== undefined && frame >= marco ? 1 + Math.sin(Math.min(1, pulsoMarco) * Math.PI * 0.65) * 0.08 : 1;
-      objScale = interpolate(spObj, [0, 1], [0.78, 1], CLAMP) * punch;
+      objRotateY = interpolate(local, [2, 12], [-78, 0], {...CLAMP, easing: Easing.out(Easing.cubic)});
+      objScale = interpolate(local, [2, 8, 12], [0.88, 1.04, 1], CLAMP) * punch;
       objTranslateY = calcularFlutuacao(frame, cena.inicio, 0.1, 4);
       break;
     }
@@ -286,9 +324,12 @@ const CenaVisualHy300: React.FC<{
       break;
     }
     case 'autocorrecao': {
+      // neon-frame-forerun: a moldura fina desenha primeiro (JSX); o PNG revela em seguida.
       objScale =
         interpolate(spObj, [0, 1], [0.85, 1], CLAMP) *
+        interpolate(local, [0, 10, 14], [0.94, 1.03, 1], CLAMP) *
         (pulsoMarco > 0 ? 1 + Math.sin(Math.min(1, pulsoMarco) * Math.PI) * 0.04 : 1);
+      opObj *= interpolate(local, [0, 4, 12], [0.15, 0.35, 1], CLAMP);
       objTranslateY = calcularFlutuacao(frame, cena.inicio, 0.12, 3);
       break;
     }
@@ -298,23 +339,59 @@ const CenaVisualHy300: React.FC<{
       break;
     }
     case 'plug_wifi': {
-      objTranslateX = interpolate(spObj, [0, 1], [72, 0], CLAMP);
+      // impact-feedback · hit-counter: 3 batidas com stagger de 7f (0/7/14), respiro antes de 785f.
+      objTranslateX = interpolate(local, [0, 10], [52, 0], {...CLAMP, easing: Easing.out(Easing.cubic)});
       objTranslateY = calcularFlutuacao(frame, cena.inicio, 0.11, 3.5);
+      const batidas = HIT_INICIO_CENA09.reduce<number>(
+        (acc, inicioHit) => acc + pulsoHit(local, inicioHit),
+        0,
+      );
       objScale =
-        interpolate(spObj, [0, 1], [0.92, 1], CLAMP) *
+        interpolate(local, [0, 8], [0.92, 1], {...CLAMP, easing: Easing.out(Easing.cubic)}) *
+        (1 + batidas * 0.045) *
         (pulsoMarco > 0 ? 1 + Math.sin(Math.min(1, pulsoMarco) * Math.PI) * 0.055 : 1);
       break;
     }
   }
 
   // Entrada da pílula técnica na base (safe zone y=824..878)
+  // Cena 09: selo entra junto à 1ª batida do hit-counter (delay 2f em vez de 6f).
+  const seloDelay = meta.modo === 'plug_wifi' ? 2 : 6;
   const spSelo = spring({
-    frame: Math.max(0, local - 6),
+    frame: Math.max(0, local - seloDelay),
     fps,
     config: {damping: 15, stiffness: 260, mass: 0.6},
   });
   const seloY = interpolate(spSelo, [0, 1], [24, 0], CLAMP);
-  const seloOp = interpolate(local, [6, 11], [0, 1], CLAMP);
+  const seloOp = interpolate(local, [seloDelay, seloDelay + 5], [0, 1], CLAMP);
+  // Contador técnico da Cena 09 (01/03 → 02/03 → 03/03), sem estética de game.
+  const contadorCena09 = local < 7 ? '01' : local < 14 ? '02' : '03';
+
+  // magician-card-flourish (Cena 01): estrela/flash sobre o card-produto, 0–12f.
+  const flourishOp = interpolate(local, [0, 3, 8, 12], [0, 1, 0.9, 0], CLAMP);
+  const flourishScale = interpolate(local, [0, 8, 12], [0.45, 1.35, 1.7], CLAMP);
+
+  // scan-bracket-sweep (Cena 06): feixe sobe na entrada e desce no marco, dentro do palco do objeto.
+  const sweepMarcoLocal = marco !== undefined ? frame - marco : -1;
+  const scanInclinacaoY =
+    meta.modo === 'inclinacao_teto_sem_giro'
+      ? local >= 2 && local <= 22
+        ? interpolate(local, [2, 22], [360, 40], {...CLAMP, easing: Easing.out(Easing.cubic)})
+        : sweepMarcoLocal >= 0 && sweepMarcoLocal <= 20
+          ? interpolate(sweepMarcoLocal, [0, 20], [40, 360], {...CLAMP, easing: Easing.out(Easing.cubic)})
+          : -100
+      : -100;
+  const scanInclinacaoOp =
+    meta.modo === 'inclinacao_teto_sem_giro' && scanInclinacaoY >= 0
+      ? Math.max(
+          local >= 2 && local <= 22
+            ? interpolate(local, [2, 5, 19, 22], [0, 1, 1, 0], CLAMP)
+            : 0,
+          sweepMarcoLocal >= 0 && sweepMarcoLocal <= 20
+            ? interpolate(sweepMarcoLocal, [0, 3, 17, 20], [0, 1, 1, 0], CLAMP)
+            : 0,
+        )
+      : 0;
 
   // Pulso para elementos auxiliares
   const pulsoLoop = 0.5 + 0.5 * Math.sin(local * 0.24);
@@ -322,6 +399,21 @@ const CenaVisualHy300: React.FC<{
 
   return (
     <div style={{position: 'absolute', left: 0, top: 0, width: 1080, height: 932}}>
+      {/* Card quase full-bleed da metade superior: mesmo fundo do palco + borda sutil. */}
+      <div
+        style={{
+          position: 'absolute',
+          left: 48,
+          top: 192,
+          width: 872,
+          height: 716,
+          borderRadius: 32,
+          backgroundColor: escuro ? 'transparent' : '#F5F4F0',
+          border: `1.5px solid ${escuro ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.10)'}`,
+          boxShadow: escuro ? 'none' : 'inset 0 1px 0 rgba(255, 255, 255, 0.75)',
+          pointerEvents: 'none',
+        }}
+      />
       {/* Cabeçalho tipográfico dentro da Safe Zone (x: 48..920, y >= 230) */}
       <div
         style={{
@@ -428,6 +520,44 @@ const CenaVisualHy300: React.FC<{
           }}
         />
 
+        {/* magician-card-flourish (Cena 01): estrela de revelação atrás do PNG, 0–12f. */}
+        {meta.modo === 'gancho_caixa' && flourishOp > 0.01 ? (
+          <>
+            <div
+              style={{
+                position: 'absolute',
+                left: '50%',
+                top: '50%',
+                width: 330,
+                height: 330,
+                borderRadius: 24,
+                border: '3px solid rgba(251, 191, 36, 0.85)',
+                background:
+                  'radial-gradient(circle at center, rgba(255, 255, 255, 0.55) 0%, rgba(251, 191, 36, 0.22) 45%, transparent 72%)',
+                opacity: flourishOp,
+                transform: `translate(-50%, -50%) rotate(45deg) scale(${flourishScale.toFixed(3)})`,
+                pointerEvents: 'none',
+              }}
+            />
+            <div
+              style={{
+                position: 'absolute',
+                left: '50%',
+                top: '50%',
+                width: 560,
+                height: 3,
+                borderRadius: 999,
+                background:
+                  'linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.95) 50%, transparent 100%)',
+                boxShadow: '0 0 16px rgba(251, 191, 36, 0.9)',
+                opacity: flourishOp,
+                transform: `translate(-50%, -50%) scaleX(${flourishScale.toFixed(3)})`,
+                pointerEvents: 'none',
+              }}
+            />
+          </>
+        ) : null}
+
         {/* Acentos gráficos específicos de cada cena sem girar ou cobrir o recorte */}
         {meta.modo === 'alerta_tv_x' || meta.modo === 'alerta_pescoco' ? (
           <div
@@ -474,6 +604,88 @@ const CenaVisualHy300: React.FC<{
           </div>
         ) : null}
 
+        {/* neon-frame-forerun (Cena 07): borda fina desenha a moldura antes do PNG revelar. */}
+        {meta.modo === 'autocorrecao' ? (
+          <svg
+            width={780}
+            height={400}
+            viewBox="0 0 780 400"
+            style={{position: 'absolute', inset: 0, opacity: opObj, pointerEvents: 'none'}}
+          >
+            <rect
+              x={3}
+              y={3}
+              width={774}
+              height={394}
+              rx={28}
+              fill="none"
+              stroke={meta.seloCor}
+              strokeWidth={3}
+              strokeLinecap="round"
+              strokeDasharray={2336}
+              strokeDashoffset={interpolate(local, [0, 12], [2336, 0], CLAMP)}
+              opacity={interpolate(local, [0, 12, 24], [0, 1, 0.4], CLAMP)}
+            />
+          </svg>
+        ) : null}
+
+        {/* scan-bracket-sweep (Cena 06): feixe de leitura sobe/descendo dentro do palco do objeto. */}
+        {meta.modo === 'inclinacao_teto_sem_giro' && scanInclinacaoOp > 0.01 ? (
+          <div
+            style={{
+              position: 'absolute',
+              left: 24,
+              top: scanInclinacaoY,
+              width: 732,
+              height: 52,
+              opacity: scanInclinacaoOp,
+              background:
+                'linear-gradient(180deg, rgba(34, 211, 238, 0) 0%, rgba(56, 189, 248, 0.14) 55%, rgba(103, 232, 249, 0.30) 100%)',
+              pointerEvents: 'none',
+            }}
+          >
+            <div
+              style={{
+                position: 'absolute',
+                left: 0,
+                bottom: 0,
+                width: '100%',
+                height: 3,
+                background:
+                  'linear-gradient(90deg, rgba(34, 211, 238, 0.5) 0%, #22D3EE 18%, #FFFFFF 50%, #22D3EE 82%, rgba(34, 211, 238, 0.5) 100%)',
+                boxShadow:
+                  '0 0 10px rgba(255, 255, 255, 0.9), 0 0 22px rgba(34, 211, 238, 0.85)',
+              }}
+            />
+          </div>
+        ) : null}
+
+        {/* impact-feedback (Cena 09): anéis técnicos expandindo nas 3 batidas (stagger 7f). */}
+        {meta.modo === 'plug_wifi'
+          ? HIT_INICIO_CENA09.map((inicioHit) => {
+              const desdeHit = local - inicioHit;
+              if (desdeHit < 0 || desdeHit > 8) return null;
+              const tHit = desdeHit / 8;
+              return (
+                <div
+                  key={`hit-ring-${inicioHit}`}
+                  style={{
+                    position: 'absolute',
+                    left: '50%',
+                    top: '50%',
+                    width: 560,
+                    height: 300,
+                    borderRadius: '50%',
+                    border: `2px solid ${meta.seloCor}`,
+                    opacity: 0.65 * (1 - tHit),
+                    transform: `translate(-50%, -50%) scale(${0.62 + tHit * 0.55})`,
+                    pointerEvents: 'none',
+                  }}
+                />
+              );
+            })
+          : null}
+
         {meta.modo === 'inclinacao_teto_sem_giro' ? (
           // Setas sutis apontando para cima (teto) nas laterais — o PNG nunca rotaciona!
           <svg
@@ -509,24 +721,78 @@ const CenaVisualHy300: React.FC<{
             width: Math.min(760, Math.round(tamCaixa * 1.56)),
             height: 386,
             opacity: opObj,
-            transform: `translate3d(${objTranslateX}px, ${objTranslateY}px, 0) scale(${objScale})`,
+            transform: `translate3d(${objTranslateX}px, ${objTranslateY}px, 0) perspective(1000px) rotateX(${objRotateX.toFixed(2)}deg) rotateY(${objRotateY.toFixed(2)}deg) skewX(${objSkewX.toFixed(2)}deg) scale(${objScale})`,
             transformOrigin: '50% 50%',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Img
-            src={staticFile(cena.objeto.src)}
-            style={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'contain',
-              filter: escuro
-                ? 'drop-shadow(0 18px 28px rgba(0, 0, 0, 0.72))'
-                : 'drop-shadow(0 14px 22px rgba(15, 23, 42, 0.22))',
-            }}
-          />
+          {/* panel-grid-moves (Cena 08): o mesmo PNG fatiado em 3 painéis com entrada escalonada. */}
+          {meta.modo === 'apps_streaming' ? (
+            <div style={{position: 'absolute', inset: 0, display: 'flex', gap: 6}}>
+              {[0, 1, 2].map((painel) => {
+                const inicioPainel = 4 + painel * 3;
+                const painelY = interpolate(local, [inicioPainel, inicioPainel + 10], [42, 0], {
+                  ...CLAMP,
+                  easing: Easing.out(Easing.cubic),
+                });
+                const painelScale = interpolate(
+                  local,
+                  [inicioPainel, inicioPainel + 10],
+                  [1.07, 1],
+                  CLAMP,
+                );
+                const painelOp = interpolate(local, [inicioPainel, inicioPainel + 4], [0, 1], CLAMP);
+                return (
+                  <div
+                    key={`painel-apps-${painel}`}
+                    style={{
+                      position: 'relative',
+                      flex: 1,
+                      height: '100%',
+                      overflow: 'hidden',
+                      borderRadius: 18,
+                      opacity: painelOp,
+                      transform: `translateY(${painelY.toFixed(2)}px) scale(${painelScale.toFixed(3)})`,
+                    }}
+                  >
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        height: '100%',
+                        width: 'calc(300% + 12px)',
+                        left: `calc(${-100 * painel}% - ${6 * painel}px)`,
+                      }}
+                    >
+                      <Img
+                        src={staticFile(cena.objeto.src)}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'contain',
+                          filter: 'drop-shadow(0 14px 22px rgba(15, 23, 42, 0.22))',
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <Img
+              src={staticFile(cena.objeto.src)}
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'contain',
+                filter: escuro
+                  ? 'drop-shadow(0 18px 28px rgba(0, 0, 0, 0.72))'
+                  : 'drop-shadow(0 14px 22px rgba(15, 23, 42, 0.22))',
+              }}
+            />
+          )}
         </div>
       </div>
 
@@ -552,6 +818,32 @@ const CenaVisualHy300: React.FC<{
           whiteSpace: 'nowrap',
         }}
       >
+        {/* Contador técnico limpo da Cena 09 (01/03 · 02/03 · 03/03), paleta do canal. */}
+        {meta.modo === 'plug_wifi' ? (
+          <>
+            <span
+              style={{
+                fontFamily: FONT_INTER,
+                fontSize: 20,
+                fontWeight: 800,
+                letterSpacing: 2,
+                color: meta.seloCor,
+                fontVariantNumeric: 'tabular-nums',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {contadorCena09}
+              <span style={{opacity: 0.45}}>/03</span>
+            </span>
+            <span
+              style={{
+                width: 1,
+                height: 24,
+                backgroundColor: escuro ? 'rgba(255, 255, 255, 0.24)' : 'rgba(15, 23, 42, 0.18)',
+              }}
+            />
+          </>
+        ) : null}
         <span
           style={{
             width: 11,
@@ -575,6 +867,19 @@ const CenaVisualHy300: React.FC<{
           {meta.seloTexto}
         </span>
       </div>
+
+      {/* white-flash-logo-simplify-cut (Cena 02): flash seco mascara a troca escuro → claro. */}
+      {meta.modo === 'alerta_tv_x' && local <= 5 ? (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            backgroundColor: '#FFFFFF',
+            opacity: interpolate(local, [0, 1, 5], [0.62, 0.5, 0], CLAMP),
+            pointerEvents: 'none',
+          }}
+        />
+      ) : null}
     </div>
   );
 };
@@ -623,9 +928,60 @@ export const CenaHy300Overlay: React.FC<{
   const cenaPosCortina = config.cenas[1];
   const cenaAtiva = config.cenas.find((c) => frame >= c.inicio && frame < c.fim);
 
-  // Cena 10 (cta_fechamento) é renderizada 100% nativamente pelo ChassiRaioX
-  if (!cenaAtiva || cenaAtiva.tipo !== 'objeto_mira') {
+  // Cena 10 (cta_fechamento) é renderizada nativamente pelo ChassiRaioX;
+  // aqui entra apenas o feixe de abertura (gradient-transition), sem tocar no CTA.
+  if (!cenaAtiva) {
     return null;
+  }
+  if (cenaAtiva.tipo !== 'objeto_mira') {
+    const localCta = frame - cenaAtiva.inicio;
+    if (localCta < 0 || localCta > 12) {
+      return null;
+    }
+    const beamX = interpolate(localCta, [0, 10], [-280, 1140], {
+      ...CLAMP,
+      easing: Easing.out(Easing.cubic),
+    });
+    const beamOp = interpolate(localCta, [0, 2, 8, 11], [0, 1, 1, 0], CLAMP);
+    return (
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width: 1080,
+          height: 932,
+          overflow: 'hidden',
+          pointerEvents: 'none',
+          zIndex: 24,
+        }}
+      >
+        <div
+          style={{
+            position: 'absolute',
+            top: 0,
+            bottom: 0,
+            left: beamX,
+            width: 240,
+            opacity: beamOp,
+            background:
+              'linear-gradient(90deg, transparent 0%, rgba(103, 232, 249, 0.20) 38%, rgba(255, 255, 255, 0.42) 78%, transparent 100%)',
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            top: 0,
+            bottom: 0,
+            left: beamX + 232,
+            width: 3,
+            opacity: beamOp,
+            backgroundColor: '#FFFFFF',
+            boxShadow: '0 0 18px rgba(103, 232, 249, 0.9)',
+          }}
+        />
+      </div>
+    );
   }
 
   const renderCenaSeObjetoMira = (cena: typeof cenaAtiva | undefined) => {
