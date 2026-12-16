@@ -156,10 +156,21 @@ run('4. visual ProjetorHy300 (SHA256)', () => {
   const frames = [0, 100, 200, 420, 700, 900];
   for (const fr of frames) {
     const out = path.join(outDir, `frame_${String(fr).padStart(3, '0')}.png`);
-    try {
-      execSync(`npx remotion still ProjetorHy300 ${out} --frame=${fr}`, { stdio: 'pipe', timeout: 180000 });
-    } catch (e) {
-      throw new Error(`render frame ${fr} falhou: ${e.message}`);
+    // Still pode falhar por timeout/flake de render: tentar 2 vezes antes de reprovar.
+    const MAX_TENTATIVAS_STILL = 2;
+    let renderOk = false;
+    let ultimoErro = null;
+    for (let tentativa = 1; tentativa <= MAX_TENTATIVAS_STILL; tentativa++) {
+      try {
+        execSync(`npx remotion still ProjetorHy300 ${out} --frame=${fr}`, { stdio: 'pipe', timeout: 60000 });
+        renderOk = true;
+        break;
+      } catch (e) {
+        ultimoErro = e;
+      }
+    }
+    if (!renderOk) {
+      throw new Error(`render frame ${fr} falhou apos ${MAX_TENTATIVAS_STILL} tentativas: ${ultimoErro.message}`);
     }
   }
   for (const fr of frames) {
