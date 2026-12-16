@@ -36,6 +36,9 @@ jobs:
       - name: Criar diretorio de saida
         run: mkdir -p out
 
+      - name: Validar projeto
+        run: npm run verificar
+
       - name: Renderizar composicao
         run: npx remotion render src/index.ts "${{ github.event.inputs.composicao }}" "out/${{ github.event.inputs.arquivo_saida }}"
 

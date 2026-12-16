@@ -108,12 +108,38 @@ function duracaoViaFfprobe(caminho) {
 }
 
 // Pos-processamento padrao: corta apenas silencios maiores que 0.25s, preservando
-// ~0.18s de pausa natural (sem alterar velocidade/pitch/timbre), saida MP3 192kbps.
+// ~0.18s de pausa natural (sem alterar velocidade/pitch/timbre), aplica o respiro
+// inicial de 167 ms e sai em MP3 192kbps.
 // O ffmpeg local (9.0.2) nao aceita a opcao `leave_silence`; nesse caso o fallback
 // abaixo aplica a MESMA especificacao (detecta silencios a -40dB e concatena os
 // trechos mantidos, removendo so o excesso de cada pausa longa).
 const FILTRO_SILENCIO_PADRAO =
   'silenceremove=start_periods=1:start_silence=0.05:start_threshold=-40dB:stop_periods=-1:stop_duration=0.25:stop_threshold=-40dB:leave_silence=0.18';
+
+// Respiro inicial obrigatorio (AGENTS.md §3): 167 ms (~5 frames a 30 fps) de silencio
+// limpo no inicio do audio final, para o feed do TikTok nao engolir a primeira silaba.
+// Aplicado SEMPRE por ultimo (depois do corte de silencios, que removeria o respiro).
+const RESPIRO_INICIAL_MS = 167;
+const FILTRO_RESPIRO_INICIAL = `adelay=${RESPIRO_INICIAL_MS}:all=1`;
+const CODECS_MP3 = ['-c:a', 'libmp3lame', '-b:a', '192k', '-ar', '44100', '-ac', '1'];
+
+// Caminho de excecao do corte de silencios (nada a cortar / ffmpeg sem suporte):
+// garante o respiro inicial mesmo quando nao ha filtro de silencio a aplicar.
+function aplicarRespiroInicialMp3(bufferEntrada) {
+  const dirTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'locucao-respiro-'));
+  const entrada = path.join(dirTmp, 'entrada.mp3');
+  const saida = path.join(dirTmp, 'saida.mp3');
+  try {
+    fs.writeFileSync(entrada, bufferEntrada);
+    const r = spawnSync('ffmpeg', ['-y', '-v', 'error', '-i', entrada, '-af', FILTRO_RESPIRO_INICIAL, ...CODECS_MP3, saida], { encoding: 'utf8' });
+    if (r.error || r.status !== 0) {
+      throw new Error(`FFmpeg falhou ao aplicar respiro inicial de ${RESPIRO_INICIAL_MS} ms: ${String(r.stderr || r.error || '').trim()}`);
+    }
+    return fs.readFileSync(saida);
+  } finally {
+    fs.rmSync(dirTmp, { recursive: true, force: true });
+  }
+}
 
 function aplicarCorteSilenciosLocucao(bufferEntrada) {
   const dirTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'locucao-silence-'));
@@ -122,8 +148,10 @@ function aplicarCorteSilenciosLocucao(bufferEntrada) {
   const saida = path.join(dirTmp, 'saida.mp3');
   try {
     fs.writeFileSync(entrada, bufferEntrada);
-    const codecsMp3 = ['-c:a', 'libmp3lame', '-b:a', '192k', '-ar', '44100', '-ac', '1'];
-    const exato = spawnSync('ffmpeg', ['-y', '-v', 'error', '-i', entrada, '-af', FILTRO_SILENCIO_PADRAO, ...codecsMp3, saidaExata], { encoding: 'utf8' });
+    const codecsMp3 = CODECS_MP3;
+    // O respiro inicial entra no FIM da cadeia: o silenceremove removeria um silencio
+    // adicionado antes dele.
+    const exato = spawnSync('ffmpeg', ['-y', '-v', 'error', '-i', entrada, '-af', `${FILTRO_SILENCIO_PADRAO},${FILTRO_RESPIRO_INICIAL}`, ...codecsMp3, saidaExata], { encoding: 'utf8' });
     if (!exato.error && exato.status === 0 && fs.existsSync(saidaExata)) {
       return fs.readFileSync(saidaExata);
     }
@@ -134,14 +162,14 @@ function aplicarCorteSilenciosLocucao(bufferEntrada) {
     const fins = [...textoDet.matchAll(/silence_end:\s*([0-9.]+)\s*\|\s*silence_duration:\s*([0-9.]+)/g)]
       .map((m) => ({ fim: Number.parseFloat(m[1]), dur: Number.parseFloat(m[2]) }));
     const durTotal = duracaoViaFfprobe(entrada);
-    if (!Number.isFinite(durTotal) || inicios.length === 0 || fins.length === 0) return bufferEntrada;
+    if (!Number.isFinite(durTotal) || inicios.length === 0 || fins.length === 0) return aplicarRespiroInicialMp3(bufferEntrada);
     const removidos = [];
     for (let i = 0; i < Math.min(inicios.length, fins.length); i++) {
       const ini = inicios[i];
       const { fim, dur } = fins[i];
       if (dur > 0.25) removidos.push([ini + (ini === 0 ? 0.05 : 0.18), fim]);
     }
-    if (removidos.length === 0) return bufferEntrada;
+    if (removidos.length === 0) return aplicarRespiroInicialMp3(bufferEntrada);
     const mantidos = [];
     let cursor = 0;
     for (const [rIni, rFim] of removidos) {
@@ -150,8 +178,8 @@ function aplicarCorteSilenciosLocucao(bufferEntrada) {
     }
     if (cursor < durTotal) mantidos.push([cursor, durTotal]);
     const partes = mantidos.map(([a, b], i) => `[0:a]atrim=start=${a.toFixed(6)}:end=${b.toFixed(6)},asetpts=PTS-STARTPTS[a${i}]`);
-    const filtroComplexo = `${partes.join(';')};${mantidos.map((_, i) => `[a${i}]`).join('')}concat=n=${mantidos.length}:v=0:a=1[aout]`;
-    const res = spawnSync('ffmpeg', ['-y', '-v', 'error', '-i', entrada, '-filter_complex', filtroComplexo, '-map', '[aout]', ...codecsMp3, saida], { encoding: 'utf8' });
+    const filtroComplexo = `${partes.join(';')};${mantidos.map((_, i) => `[a${i}]`).join('')}concat=n=${mantidos.length}:v=0:a=1[aout];[aout]${FILTRO_RESPIRO_INICIAL}[afinal]`;
+    const res = spawnSync('ffmpeg', ['-y', '-v', 'error', '-i', entrada, '-filter_complex', filtroComplexo, '-map', '[afinal]', ...codecsMp3, saida], { encoding: 'utf8' });
     if (res.error || res.status !== 0) throw new Error(`FFmpeg falhou no corte de silencios: ${String(res.stderr || res.error || '').trim()}`);
     return fs.readFileSync(saida);
   } finally {
@@ -463,4 +491,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { duracaoWavDeArquivo, duracaoViaFfprobe, limparTextoDoRoteiro, parseArgs, PERFIS, VELOCIDADES_LIMPO, COMPARAR_PAGO, CONFIG_LIMPA, MODELO_PADRAO, SPEED_PADRAO, FILTRO_SILENCIO_PADRAO, aplicarCorteSilenciosLocucao };
+module.exports = { duracaoWavDeArquivo, duracaoViaFfprobe, limparTextoDoRoteiro, parseArgs, PERFIS, VELOCIDADES_LIMPO, COMPARAR_PAGO, CONFIG_LIMPA, MODELO_PADRAO, SPEED_PADRAO, FILTRO_SILENCIO_PADRAO, RESPIRO_INICIAL_MS, FILTRO_RESPIRO_INICIAL, aplicarRespiroInicialMp3, aplicarCorteSilenciosLocucao };
