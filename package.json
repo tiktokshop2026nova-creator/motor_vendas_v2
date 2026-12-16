@@ -12,6 +12,7 @@
     "baseline:atualizar": "node testes/atualizar-baseline.js",
     "baixar:sfx": "node scripts/baixar-sfx.mjs --banco",
     "locucao": "node scripts/gerar_locucao.js",
+    "novo-produto": "node scripts/novo-produto.mjs",
     "prerender": "npm run verificar",
     "render:rascunho": "npm run prerender && npx remotion render --scale=0.35 --crf=32 --output=tmp_render/rascunho.mp4",
     "render:final": "npm run prerender && npx remotion render --output=out/final.mp4"
