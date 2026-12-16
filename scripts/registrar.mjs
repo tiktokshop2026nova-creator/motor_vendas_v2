@@ -46,6 +46,11 @@ function parseArgs(argv) {
       produto = arg;
     } else if (!versao) {
       versao = arg;
+    } else if (mudanca === null) {
+      // Sem o separador "--", o npm descarta "--mudanca" e repassa só o valor.
+      mudanca = arg;
+    } else if (pai === null) {
+      pai = arg;
     } else {
       fail(`argumento extra: ${arg}`);
     }
